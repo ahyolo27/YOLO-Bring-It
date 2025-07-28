@@ -27,9 +27,9 @@ ext {
 	set('springCloudVersion', "2025.0.0")
 }
 
-bootJar.enabled = false
+//bootJar.enabled = false
 
-jar.enabled = true
+//jar.enabled = true
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
