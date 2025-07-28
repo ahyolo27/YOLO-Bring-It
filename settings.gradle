@@ -1,0 +1,3 @@
+rootProject.name = 'bringit'
+include 'game-servcie'
+include 'service-discovery'
