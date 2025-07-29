@@ -8,8 +8,8 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @EnableDiscoveryClient
 public class GameServiceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(GameServiceApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(GameServiceApplication.class, args);
+    }
 
 }

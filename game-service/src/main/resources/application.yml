@@ -5,6 +5,29 @@ spring:
   application:
     name: game-service
 
+  # Database
+  datasource:
+    url: jdbc:postgresql://i13C207.p.ssafy.io:5432/bringit
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: 1234
+
+  # JPA
+  jpa:
+    hibernate:
+      ddl-auto: update
+      use_sql_comments: true
+    show-sql: true
+
+# jwt
+jwt:
+  secret: dyAeHubOOc8KaOfYB6XEQoEj1QzRlVgtjNL8PYs1A1tymZvvqkcEU7L1imkKHeDa
+  expiration: 1296000000
+
+app:
+  jwt:
+    secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==
+
 eureka:
   instance:
     instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}

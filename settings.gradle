@@ -1,4 +1,5 @@
 rootProject.name = 'bringit'
 include 'game-servcie'
+include 'chat-service'
 include 'service-discovery'
 include 'apigateway-service'

@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+
+spring:
+  application:
+    name: apigateway-service
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: game-service
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/games/**
+            - id: chat-service
+              uri: lb://CHAT-SERVICE
+              predicates:
+                - Path=/chats/**
