@@ -20,7 +20,26 @@ spring:
               uri: lb://GAME-SERVICE
               predicates:
                 - Path=/games/**
+              filters:
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
+            - id: user-service
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/**
+              filters:
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
             - id: chat-service
               uri: lb://CHAT-SERVICE
               predicates:
                 - Path=/chats/**
+              filters:
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
