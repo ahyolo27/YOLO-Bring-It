@@ -16,6 +16,22 @@ spring:
       server:
         webflux:
           routes:
+            - id: user-service-register
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/users
+                - Method=POST
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-login
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/users
+                - Method=POST
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
             - id: game-service
               uri: lb://GAME-SERVICE
               predicates:
@@ -30,6 +46,8 @@ spring:
               predicates:
                 - Path=/users/**
               filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
                 - name: LoggingFilter
                   args:
                     preLogger: true

@@ -31,9 +31,29 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client:4.3.0'
 
+	// swagger
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
+
+	// spring security
+	implementation 'org.springframework.boot:spring-boot-starter-security:3.1.1'
+
+	// validation
+	implementation 'jakarta.validation:jakarta.validation-api:3.1.1'
+
 	// spring data JPA
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	runtimeOnly 'com.h2database:h2:2.3.232'
+	runtimeOnly 'org.postgresql:postgresql:42.6.0'
+
+	// binding
+	implementation 'javax.xml.bind:jaxb-api:2.3.1'
+
+	// jwt
+	implementation 'com.auth0:java-jwt:4.4.0'
+	implementation 'io.jsonwebtoken:jjwt:0.9.1'
+
+	// redis
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis:3.2.0'
 
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
