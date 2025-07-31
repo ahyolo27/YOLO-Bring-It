@@ -18,6 +18,20 @@ spring:
       use_sql_comments: true
     show-sql: true
 
+  # email
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: yolo.bringit.207
+    password: lhuf hwoa qgwd jlpj
+    properties:
+      mail:
+        smtp:
+          auth: true
+          timeout: 5000
+          starttls:
+            enable: true
+
   # redis
   data:
     redis:
@@ -41,3 +55,13 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: http://127.0.0.1:8761/eureka
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - refresh
+          - health
+          - beans
+          - info

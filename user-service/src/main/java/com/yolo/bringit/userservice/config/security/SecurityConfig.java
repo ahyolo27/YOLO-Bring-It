@@ -37,14 +37,6 @@ public class SecurityConfig {
     //private final OAuth2UserService oAuth2UserService;
     //private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
-    /*@Bean
-    public JwtAuthenticationFilter jwtAuthenticationFilter(
-            MemberService memberService,
-            BringitUserDetailsService bringitUserDetailsService,
-            TokenProvider tokenProvider) {
-        return new JwtAuthenticationFilter(memberService, bringitUserDetailsService, tokenProvider);
-    }*/
-
     @Bean
     @Order(SecurityProperties.BASIC_AUTH_ORDER)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -55,10 +47,10 @@ public class SecurityConfig {
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
-                                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/h2-console/**", "/health-check", "/tokens/**", "/users/**").permitAll() // 공개 경로
-                                .requestMatchers("/v1/members/**", "/v1/rooms/**")
+                                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/users/**").permitAll() // 공개 경로
+                                /*.requestMatchers("/v1/members/**", "/v1/rooms/**")
                                 .hasAnyRole("USER", "ADMIN")
-                                .anyRequest().authenticated()
+                                .anyRequest().authenticated()*/
                 )
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.disable()) // H2 Console 프레임 보호 비활성화
@@ -78,7 +70,6 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowCredentials(true);
-        //configuration.setAllowedOrigins(Arrays.asList(frontUrl));
         configuration.setAllowedMethods(Arrays.asList("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setExposedHeaders(Arrays.asList("*"));

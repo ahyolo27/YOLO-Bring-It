@@ -27,7 +27,7 @@ spring:
             - id: user-service-login
               uri: lb://USER-SERVICE
               predicates:
-                - Path=/users/users
+                - Path=/users/tokens/login
                 - Method=POST
               filters:
                 - RemoveRequestHeader=Cookie
@@ -41,6 +41,7 @@ spring:
                   args:
                     preLogger: true
                     postLogger: true
+                - AuthorizationHeaderFilter
             - id: user-service
               uri: lb://USER-SERVICE
               predicates:
@@ -52,6 +53,7 @@ spring:
                   args:
                     preLogger: true
                     postLogger: true
+                - AuthorizationHeaderFilter
             - id: chat-service
               uri: lb://CHAT-SERVICE
               predicates:
@@ -61,3 +63,15 @@ spring:
                   args:
                     preLogger: true
                     postLogger: true
+                - AuthorizationHeaderFilter
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - refresh
+          - health
+          - beans
+          - info
+          - httpexchanges

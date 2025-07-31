@@ -1,8 +1,11 @@
 package com.yolo.bringit.userservice.controller;
 
+import com.yolo.bringit.userservice.domain.email.EmailResponseDto;
+import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.ResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.service.member.MemberService;
+import com.yolo.bringit.userservice.util.EmailUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,17 +13,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
 
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping
+@RequestMapping("/users")
 public class MemberController {
     private final Environment env;
     private final MemberService memberService;
 
     private final ResponseDto responseDto;
+    private final EmailUtil emailUtil;
 
     @GetMapping("/health-check")
     public String status() {
@@ -30,7 +37,7 @@ public class MemberController {
     }
 
     @Operation(summary = "회원가입", description = "회원가입을 진행합니다.")
-    @PostMapping("/users")
+    @PostMapping
     public ResponseEntity<?> join(@RequestBody @Valid MemberRequestDto.SignUp request) {
         try {
             memberService.signUp(request);
@@ -40,6 +47,60 @@ public class MemberController {
         } catch (Exception e) {
             log.error("signUp error", e);
             return responseDto.fail("회원가입 처리 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PutMapping("/{member-id}")
+    public ResponseEntity<?> updateMember(@PathVariable("member-id") Long memberId,
+                                          @RequestBody MemberRequestDto.UpdateMemberRequestDto newMember) {
+        try {
+            //memberService.encodeExistingPasswords();
+            Member updatedMember = memberService.updateByMemberUid(memberId, newMember);
+            return responseDto.success(updatedMember);
+        } catch (Exception e) {
+            log.error("회원 정보 수정 중 예외 발생", e);
+            return responseDto.fail("회원 정보 수정 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "비밀번호 찾기", description = "비밀번호를 찾습니다.")
+    @PostMapping("/password-reset")
+    @ResponseBody
+    public ResponseEntity<?> passwordReset(@RequestBody MemberRequestDto.FindPassword findPassword) {
+        try {
+            // 이메일과 이름으로 멤버가 있는지 확인
+            Optional<Member> optionalMember = memberService.getMemberByEmailAndName(findPassword.getEmail(), findPassword.getName());
+
+            if(optionalMember.isEmpty()) {
+                // 해당 멤버가 존재하지 않음
+                return responseDto.fail("not found", HttpStatus.NOT_FOUND);
+            }
+
+            // 해당 멤버가 존재함 -> 비밀번호 초기화 이메일을 보냄
+            Member member = optionalMember.get();
+
+            EmailResponseDto.EmailMessage emailMessage = new EmailResponseDto.EmailMessage().builder()
+                    .to(member.getEmail())
+                    .message(member.getName())
+                    .subject("[Yolo Bring It] 비밀번호 재설정 요청")
+                    .build();
+            emailUtil.sendMail(emailMessage, "email/password_reset");
+
+            return responseDto.success(optionalMember.get());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary="회원 탈퇴", description = "회원 탈퇴를 진행합니다.")
+    @PatchMapping("/withdraw")
+    public ResponseEntity<?> withdraw(@AuthenticationPrincipal Member loginMember) {
+        try {
+            memberService.withdraw(loginMember.getMemberUid());
+            return responseDto.success("회원 탈퇴가 완료되었습니다.");
+        } catch(Exception e) {
+            return responseDto.fail("회원 탈퇴에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

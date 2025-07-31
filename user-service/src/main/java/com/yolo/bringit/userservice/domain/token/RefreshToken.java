@@ -7,7 +7,7 @@ import org.springframework.data.redis.core.index.Indexed;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-//@RedisHash(value="rtk", timeToLive = 60*60*24*7)
+@RedisHash(value="rtk", timeToLive = 60*60*24*7)
 @ToString
 public class RefreshToken {
     @Id

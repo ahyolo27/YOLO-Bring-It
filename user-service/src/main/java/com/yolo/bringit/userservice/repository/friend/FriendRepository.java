@@ -1,0 +1,19 @@
+package com.yolo.bringit.userservice.repository.friend;
+
+import com.yolo.bringit.userservice.domain.member.Friend;
+import com.yolo.bringit.userservice.domain.member.Member;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface FriendRepository extends JpaRepository<Friend, Long>, FriendRepositoryCustom {
+    /* 친구 요청이 존재하는지 확인 (중복 요청 방지) */
+    Optional<Friend> findBySenderAndReceiverAndSenderIsDeletedFalseAndReceiverIsDeletedFalse(Member sender, Member receiver);
+
+    /* 수락되지 않은 친구 요청 (대기 요청) */
+    List<Friend> findByReceiverAndIsAcceptedFalseAndSenderIsDeletedFalseAndReceiverIsDeletedFalse(Member receiver);
+
+    /* 친구 삭제 */
+    void deleteBySenderAndReceiver(Member sender, Member receiver);
+}
