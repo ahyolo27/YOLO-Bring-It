@@ -47,7 +47,7 @@ public class SecurityConfig {
                 .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
-                                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/users/**").permitAll() // 공개 경로
+                                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/users/**", "/blocked-members/**").permitAll() // 공개 경로
                                 /*.requestMatchers("/v1/members/**", "/v1/rooms/**")
                                 .hasAnyRole("USER", "ADMIN")
                                 .anyRequest().authenticated()*/

@@ -1,4 +1,4 @@
-package com.yolo.bringit.userservice.repository.friend;
+package com.yolo.bringit.userservice.repository.member;
 
 import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.jpa.impl.JPAQueryFactory;

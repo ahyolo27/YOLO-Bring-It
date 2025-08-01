@@ -4,7 +4,7 @@ import com.yolo.bringit.userservice.domain.member.Friend;
 import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.friend.FriendResponseDto;
 import com.yolo.bringit.userservice.dto.stomp.StompDto;
-import com.yolo.bringit.userservice.repository.friend.FriendRepository;
+import com.yolo.bringit.userservice.repository.member.FriendRepository;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,4 +1,4 @@
-package com.yolo.bringit.userservice.repository.friend;
+package com.yolo.bringit.userservice.repository.member;
 
 import com.yolo.bringit.userservice.domain.member.Friend;
 import com.yolo.bringit.userservice.domain.member.Member;
