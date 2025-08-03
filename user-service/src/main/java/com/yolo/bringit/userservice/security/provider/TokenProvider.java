@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 public class TokenProvider {
-    @Value("${app.jwt.secret}")
+    @Value("${token.secret}")
     private String key;
     private static final String AUTHORITIES_KEY = "auth";
     private static final long ACCESS_TOKEN_EXPIRE_TIME = 60 * 60 * 1000L; // 60분
@@ -30,9 +30,13 @@ public class TokenProvider {
 
         long now = (new Date()).getTime();
         Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
+
+        Member member = (Member) authentication.getPrincipal();
+
         String accessToken = Jwts.builder()
                 .signWith(SignatureAlgorithm.HS512, key)
-                .setSubject(authentication.getName())
+                .setSubject(member.getEmail())
+                .claim("memberUid", member.getMemberUid())
                 .claim(AUTHORITIES_KEY, authorities)
                 .setIssuer("yolo bring it")
                 .setIssuedAt(new Date())
@@ -63,6 +67,7 @@ public class TokenProvider {
         String accessToken = Jwts.builder()
                 .signWith(SignatureAlgorithm.HS512, key)
                 .setSubject(member.getEmail())
+                .claim("memberUid", member.getMemberUid())
                 .claim(AUTHORITIES_KEY, authorities)
                 .setIssuer("yolo bring it")
                 .setIssuedAt(new Date())
@@ -93,6 +98,7 @@ public class TokenProvider {
         String accessToken = Jwts.builder()
                 .signWith(SignatureAlgorithm.HS512, key)
                 .setSubject(member.getEmail())
+                .claim("memberUid", member.getMemberUid())
                 .claim(AUTHORITIES_KEY, authorities)
                 .setIssuer("yolo bring it")
                 .setIssuedAt(new Date())

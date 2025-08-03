@@ -1,6 +1,6 @@
 package com.yolo.bringit.userservice.util;
 
-import com.yolo.bringit.userservice.domain.email.EmailResponseDto;
+import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;

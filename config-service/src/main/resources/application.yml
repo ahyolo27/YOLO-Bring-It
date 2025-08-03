@@ -3,6 +3,11 @@ server:
 spring:
   application:
     name: config-service
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
   profiles:
     active: git
   cloud:
@@ -15,3 +20,9 @@ spring:
           default-label: master
           username: icj0103
           password: 8Wv2BFmA8PVVeMy66F7y
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, busrefresh

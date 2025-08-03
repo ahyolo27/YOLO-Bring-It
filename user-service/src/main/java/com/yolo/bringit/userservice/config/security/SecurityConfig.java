@@ -1,7 +1,10 @@
 package com.yolo.bringit.userservice.config.security;
 
+import com.yolo.bringit.userservice.security.filter.JwtAuthenticationFilter;
+import com.yolo.bringit.userservice.security.provider.TokenProvider;
+import com.yolo.bringit.userservice.security.service.UserUserDetailsService;
+import com.yolo.bringit.userservice.service.member.MemberService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.security.ConditionalOnDefaultWebSecurity;
 import org.springframework.boot.autoconfigure.security.SecurityProperties;
@@ -38,29 +41,36 @@ public class SecurityConfig {
     //private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
     @Bean
+    public JwtAuthenticationFilter jwtAuthenticationFilter(
+            MemberService memberService,
+            UserUserDetailsService userUserDetailsService,
+            TokenProvider tokenProvider) {
+        return new JwtAuthenticationFilter(memberService, userUserDetailsService, tokenProvider);
+    }
+
+    @Bean
     @Order(SecurityProperties.BASIC_AUTH_ORDER)
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .httpBasic(basic->basic.disable())
                 .sessionManagement(configurer->configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .cors(cors->cors.configurationSource(corsConfigurationSource()))
+                //.cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
-                                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/users/**", "/blocked-members/**").permitAll() // 공개 경로
-                                /*.requestMatchers("/v1/members/**", "/v1/rooms/**")
-                                .hasAnyRole("USER", "ADMIN")
-                                .anyRequest().authenticated()*/
+                                /*.requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/actuator/**").permitAll() // 공개 경로
+                                .requestMatchers("/users/**", "/v1/rooms/**", "/blocked-members/**")
+                                .hasAnyRole("USER", "ADMIN")*/
+                                .anyRequest().permitAll()
                 )
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.disable()) // H2 Console 프레임 보호 비활성화
-                );
+                )
                 /*.oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(user -> user.userService(oAuth2UserService))
                         .successHandler(oAuth2SuccessHandler)
                 )*/
-
-                /*.addFilterAfter(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);*/
+                .addFilterAfter(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -69,7 +79,8 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowCredentials(true);
+        configuration.setAllowCredentials(false);
+        configuration.setAllowedOrigins(Arrays.asList("*"));
         configuration.setAllowedMethods(Arrays.asList("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setExposedHeaders(Arrays.asList("*"));
@@ -93,9 +104,4 @@ public class SecurityConfig {
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
-
-//    @Bean
-//    public JuneberryAuthenticationProvider juneberryAuthenticationProvider() {
-//        return new JuneberryAuthenticationProvider();
-//    }
 }

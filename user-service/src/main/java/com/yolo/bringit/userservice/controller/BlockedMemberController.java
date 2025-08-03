@@ -5,6 +5,7 @@ import com.yolo.bringit.userservice.dto.ResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.repository.member.BlockedMemberRepository;
 import com.yolo.bringit.userservice.service.member.BlockedMemberService;
+import com.yolo.bringit.userservice.util.ResponseHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,7 @@ import java.util.List;
 public class BlockedMemberController {
     private final BlockedMemberRepository blockedMemberRepositoryRepository;
     private final BlockedMemberService blockMemberService;
-    private final ResponseDto responseDto;
+    private final ResponseHandler responseHandler;
 
     @PutMapping("/{member-id}/toggle")
     public ResponseEntity<?> toggleBlockMember(@PathVariable("member-id") Long memberId,
@@ -29,15 +30,15 @@ public class BlockedMemberController {
         try {
             boolean flag = blockMemberService.toggleblockMember(currentUser.getMemberUid(), memberId);
             if(flag) {
-                return responseDto.success("차단 되었습니다.");
+                return responseHandler.success("차단 되었습니다.");
             }
             else {
-                return responseDto.success("차단을 해제하였습니다");
+                return responseHandler.success("차단을 해제하였습니다");
             }
 
         } catch (Exception e) {
             log.error("차단 토글 중 예외 발생", e);
-            return responseDto.fail("차단 상태 변경 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseHandler.fail("차단 상태 변경 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -47,10 +48,10 @@ public class BlockedMemberController {
             List<MemberResponseDto.BlockedMemberInfo> blockedList =
                     blockMemberService.blockedMembers(currentUser.getMemberUid());
 
-            return responseDto.success(blockedList);
+            return responseHandler.success(blockedList);
         } catch (Exception e) {
             log.error("차단 목록 조회 중 예외 발생", e);
-            return responseDto.fail("차단 목록 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseHandler.fail("차단 목록 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 

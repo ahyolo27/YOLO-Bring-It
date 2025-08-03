@@ -4,12 +4,17 @@ server:
 spring:
   application:
     name: game-service
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
 
   # Database
   datasource:
-    url: jdbc:postgresql://i13C207.p.ssafy.io:5432/bringit
+    url: jdbc:postgresql://localhost:5432/games
     driver-class-name: org.postgresql.Driver
-    username: postgres
+    username: admin
     password: 1234
 
   # JPA
@@ -19,14 +24,16 @@ spring:
       use_sql_comments: true
     show-sql: true
 
+  # redis
+  data:
+    redis:
+      port: 6379
+      host: localhost
+
 # jwt
 jwt:
   secret: dyAeHubOOc8KaOfYB6XEQoEj1QzRlVgtjNL8PYs1A1tymZvvqkcEU7L1imkKHeDa
   expiration: 1296000000
-
-app:
-  jwt:
-    secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==
 
 eureka:
   instance:
@@ -36,3 +43,20 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: http://127.0.0.1:8761/eureka
+
+# swagger
+springdoc:
+  swagger-ui:
+    enabled: true
+    display-request-duration: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - refresh
+          - health
+          - beans
+          - info
+          - busrefresh

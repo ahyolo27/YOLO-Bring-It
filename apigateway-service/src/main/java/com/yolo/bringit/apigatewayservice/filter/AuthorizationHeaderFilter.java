@@ -44,8 +44,34 @@ public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<Auth
                 return onError(exchange, "JWT token is not valid", HttpStatus.UNAUTHORIZED);
             }
 
-            return chain.filter(exchange);
+            String memberUid = getMemberUidFromJwt(jwt);
+            if (memberUid == null) {
+                return onError(exchange, "Invalid member UID", HttpStatus.UNAUTHORIZED);
+            }
+
+            ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
+                    .header("X-MEMBER-UID", memberUid)
+                    .build();
+
+            // return chain.filter(exchange);
+            return chain.filter(exchange.mutate().request(mutatedRequest).build());
         };
+    }
+
+    private String getMemberUidFromJwt(String jwt) {
+        try {
+            Claims claims = Jwts.parser()
+                    .setSigningKey(env.getProperty("token.secret"))
+                    .build()
+                    .parseClaimsJws(jwt)
+                    .getBody();
+
+            return claims.get("memberUid").toString();
+
+        } catch (Exception e) {
+            log.error("JWT 파싱 중 오류 발생: {}", e.getMessage());
+            return null;
+        }
     }
 
     private Mono<Void> onError(ServerWebExchange exchange, String err, HttpStatus httpStatus) {

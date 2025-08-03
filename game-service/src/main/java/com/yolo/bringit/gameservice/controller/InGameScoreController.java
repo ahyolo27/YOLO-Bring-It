@@ -1,0 +1,74 @@
+package com.yolo.bringit.gameservice.controller;
+
+import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreRequestDto;
+import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
+import com.yolo.bringit.gameservice.service.game.InGameScoreService;
+import com.yolo.bringit.gameservice.util.ResponseHandler;
+import io.swagger.v3.oas.annotations.Operation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Slf4j
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(value = "/in-game-scores")
+public class InGameScoreController {
+    private final InGameScoreService inGameScoreService;
+    private final ResponseHandler responseHandler;
+
+    @Operation(summary = "라운드 점수 저장", description = "라운드별 점수를 저장합니다")
+    @PostMapping("/{room-id}/{game-code}")
+    public ResponseEntity<?> saveRoundScore(@PathVariable("game-code") Long gameCode,
+                                            @PathVariable("room-id") Long roomId,
+                                            @RequestParam int score,
+                                            @RequestHeader("X-MEMBER-UID") Long userId) {
+        try {
+            List<InGameScoreResponseDto.FinalResult> result = inGameScoreService.saveScore(gameCode, roomId, userId, score);
+            return responseHandler.success(result);
+        } catch (Exception e) {
+            return responseHandler.fail("점수 저장 중 오류가 발생했습니다", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "최종 점수 저장", description = "최종 점수 및 정보를 저장합니다")
+    @PostMapping("/{room-id}/final")
+    public ResponseEntity<?> saveFinalScore(@PathVariable("room-id") Long roomId,
+                                            @RequestHeader("X-MEMBER-UID") Long userId) {
+        try {
+            List<InGameScoreResponseDto.FinalResult> result = inGameScoreService.saveFinalScore(roomId);
+            return responseHandler.success(result);
+        } catch (Exception e) {
+            return responseHandler.fail("최종 점수 저장 중 오류가 발생했습니다",HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "yolo score 칭찬 점수", description = "칭찬 점수를 저장합니다")
+    @PostMapping("/{member-id}/yolo-up")
+    public ResponseEntity<?> saveYoloUp(@PathVariable("member-id") Long memberId,
+                                        @RequestBody InGameScoreRequestDto requestDto) {
+        try {
+            inGameScoreService.saveYoloUp(requestDto.getRoomId(), memberId);
+            return responseHandler.success(memberId +"님에게 칭찬 점수!");
+        } catch (Exception e) {
+            return responseHandler.fail("칭찬 점수 저장 오류가 발생했습니다",HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "yolo score 불쾌 점수", description = "불쾌 점수를 저장합니다")
+    @PostMapping("/{member-id}/yolo-down")
+    public ResponseEntity<?> saveYoloDown(@PathVariable("member-id") Long memberId,
+                                          @RequestBody InGameScoreRequestDto requestDto) {
+        try {
+            inGameScoreService.saveYoloDown(requestDto.getRoomId(), memberId);
+            return responseHandler.success(memberId +"님에게 불쾌 점수!");
+        } catch (Exception e) {
+            return responseHandler.fail("불쾌 점수 저장 오류가 발생했습니다",HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+}

@@ -1,7 +1,7 @@
 package com.yolo.bringit.userservice.service.token;
 
-import com.yolo.bringit.userservice.domain.email.EmailResponseDto;
 import com.yolo.bringit.userservice.domain.token.VerificationToken;
+import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.repository.token.VerificationTokenRepository;
 import com.yolo.bringit.userservice.util.EmailUtil;

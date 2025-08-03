@@ -7,6 +7,7 @@ import com.yolo.bringit.userservice.dto.token.TokenResponseDto;
 import com.yolo.bringit.userservice.enums.Authority;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
+import com.yolo.bringit.userservice.service.token.RefreshTokenService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class MemberServiceImpl implements MemberService {
+    private final RefreshTokenService refreshTokenService;
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -66,6 +68,12 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     @Transactional
+    public Optional<Member> getMemberById(Long memberId) {
+        return memberRepository.findByMemberUid(memberId);
+    }
+
+    @Override
+    @Transactional
     public void withdraw(Long memberId) {
         Member member = memberRepository.findByMemberUid(memberId)
                 .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다."));
@@ -103,13 +111,14 @@ public class MemberServiceImpl implements MemberService {
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateTokens(authentication);
 
         tokenInfo.setMemberInfo(MemberResponseDto.MemberInfo.builder()
+                .memberUid(member.getMemberUid())
                 .name(member.getName())
                 .email(member.getEmail())
                 .nickname(member.getNickname())
                 .intro(member.getIntro())
                 .build());
 
-        //refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
+        refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
         return tokenInfo;
     }
 

@@ -1,11 +1,13 @@
 package com.yolo.bringit.userservice.controller;
 
-import com.yolo.bringit.userservice.domain.email.EmailResponseDto;
 import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.ResponseDto;
+import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
+import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.service.member.MemberService;
 import com.yolo.bringit.userservice.util.EmailUtil;
+import com.yolo.bringit.userservice.util.ResponseHandler;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -26,7 +29,7 @@ public class MemberController {
     private final Environment env;
     private final MemberService memberService;
 
-    private final ResponseDto responseDto;
+    private final ResponseHandler responseHandler;
     private final EmailUtil emailUtil;
 
     @GetMapping("/health-check")
@@ -41,25 +44,48 @@ public class MemberController {
     public ResponseEntity<?> join(@RequestBody @Valid MemberRequestDto.SignUp request) {
         try {
             memberService.signUp(request);
-            return responseDto.success(HttpStatus.CREATED);
+            return responseHandler.success(HttpStatus.CREATED);
         } catch (IllegalStateException e) {
-            return responseDto.fail(e.getMessage(), HttpStatus.BAD_REQUEST);
+            return responseHandler.fail(e.getMessage(), HttpStatus.BAD_REQUEST);
         } catch (Exception e) {
             log.error("signUp error", e);
-            return responseDto.fail("회원가입 처리 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseHandler.fail("회원가입 처리 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
+    @Operation(summary = "회원 단일 조회", description = "회원 단일 조회를 진행합니다.")
+    @GetMapping("/{member-id}")
+    public ResponseEntity<?> getMember(@PathVariable("member-id") Long memberId) {
+        try {
+            Member member = memberService.getMemberById(memberId).orElseThrow(
+                    () -> new RuntimeException("해당 유저가 없습니다.")
+            );
+
+            return responseHandler.success(MemberResponseDto.MemberInfo.builder()
+                    .memberUid(member.getMemberUid())
+                    .email(member.getEmail())
+                    .name(member.getName())
+                    .nickname(member.getNickname())
+                    .intro(member.getIntro())
+                    .build());
+
+        } catch (Exception e) {
+            log.error("회원 단일 조회 중 예외 발생", e);
+            return responseHandler.fail("회원 단일 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "회원 정보 수정", description = "회원 정보 수정을 진행합니다.")
     @PutMapping("/{member-id}")
     public ResponseEntity<?> updateMember(@PathVariable("member-id") Long memberId,
                                           @RequestBody MemberRequestDto.UpdateMemberRequestDto newMember) {
         try {
             //memberService.encodeExistingPasswords();
             Member updatedMember = memberService.updateByMemberUid(memberId, newMember);
-            return responseDto.success(updatedMember);
+            return responseHandler.success(updatedMember);
         } catch (Exception e) {
             log.error("회원 정보 수정 중 예외 발생", e);
-            return responseDto.fail("회원 정보 수정 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseHandler.fail("회원 정보 수정 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -73,7 +99,7 @@ public class MemberController {
 
             if(optionalMember.isEmpty()) {
                 // 해당 멤버가 존재하지 않음
-                return responseDto.fail("not found", HttpStatus.NOT_FOUND);
+                return responseHandler.fail("not found", HttpStatus.NOT_FOUND);
             }
 
             // 해당 멤버가 존재함 -> 비밀번호 초기화 이메일을 보냄
@@ -86,10 +112,10 @@ public class MemberController {
                     .build();
             emailUtil.sendMail(emailMessage, "email/password_reset");
 
-            return responseDto.success(optionalMember.get());
+            return responseHandler.success(optionalMember.get());
         } catch (Exception e) {
             e.printStackTrace();
-            return responseDto.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseHandler.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -98,9 +124,22 @@ public class MemberController {
     public ResponseEntity<?> withdraw(@AuthenticationPrincipal Member loginMember) {
         try {
             memberService.withdraw(loginMember.getMemberUid());
-            return responseDto.success("회원 탈퇴가 완료되었습니다.");
+            return responseHandler.success("회원 탈퇴가 완료되었습니다.");
         } catch(Exception e) {
-            return responseDto.fail("회원 탈퇴에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+            return responseHandler.fail("회원 탈퇴에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary="최근에 같이 게임한 유저 조회", description = "최근에 같이 게임한 유저를 조회합니다.")
+    @GetMapping("/lastgameusers")
+    public ResponseEntity<?> lastGameUser(@AuthenticationPrincipal Member currentMember) {
+        try {
+            // todo game service와 연동 필요
+            //List<MemberResponseDto.MemberInfoWithUid> lastgemeusers = memberService.lastGameUser(currentMember.getMemberUid());
+            //return responseDto.success(lastgemeusers);
+            return null;
+        } catch(Exception e) {
+            return responseHandler.fail("최근에 같이 게임한 유저를 불러오기 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

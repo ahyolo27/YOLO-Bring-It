@@ -1,0 +1,231 @@
+package com.yolo.bringit.gameservice.service.room;
+
+import com.yolo.bringit.gameservice.client.UserServiceClient;
+import com.yolo.bringit.gameservice.domain.room.Room;
+import com.yolo.bringit.gameservice.domain.room.RoomMember;
+import com.yolo.bringit.gameservice.dto.ResponseDto;
+import com.yolo.bringit.gameservice.dto.client.BlockedMemberInfo;
+import com.yolo.bringit.gameservice.dto.client.MemberInfo;
+import com.yolo.bringit.gameservice.dto.room.RoomRequestDto;
+import com.yolo.bringit.gameservice.dto.stomp.GameStartSignal;
+import com.yolo.bringit.gameservice.dto.stomp.ReadyStatusResponse;
+import com.yolo.bringit.gameservice.dto.stomp.StompDto;
+import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.repository.room.RoomRepository;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RoomServiceImpl implements RoomService {
+    private final RoomMemberRepository roomMemberRepository;
+    private final RoomRepository roomRepository;
+
+    private final UserServiceClient userServiceClient;
+    private final SimpMessagingTemplate simpMessagingTemplate;
+
+    @Override
+    public Room matchRandom(Long userId) {
+        List<Room> joinableRooms = roomRepository.findByIsJoinableTrueAndRoomTypeContainingOrderByRegDtAsc("random");
+
+        List<Long> roomUids = joinableRooms.stream()
+                .map(Room::getRoomUid)
+                .collect(Collectors.toList());
+
+        List<RoomMember> roomMembers = roomMemberRepository.findByRoom_RoomUidIn(roomUids);
+
+        Map<Room, List<RoomMember>> roomToMembers = roomMembers.stream()
+                .collect(Collectors.groupingBy(RoomMember::getRoom));
+
+        /* Using a feign client */
+        ResponseDto<List<BlockedMemberInfo>> dto = userServiceClient.getBlockedUsers();
+
+        Set<Long> blockedIds = dto.getData().stream().map(b -> b.getMemberUid()).collect(Collectors.toSet());
+
+        for (Room room : joinableRooms) {
+            List<RoomMember> members = roomToMembers.getOrDefault(room, List.of());
+
+            // 6명 초과 , 차단한 사람이 있으면 패스
+            if (members.size() >= 6 || members.stream().anyMatch(m -> blockedIds.contains(m.getUserId())))
+                continue;
+
+            // 입장 가능한 방 존재
+            RoomMember newRoomMember = RoomMember.builder()
+                    .room(room)
+                    .userId(userId)
+                    .isReady(false)
+                    .build();
+            roomMemberRepository.save(newRoomMember);
+            return room;
+        }
+
+        // 입장 가능한 방이 없다면 새로 만들기
+        Room newRoom = roomRepository.save(Room.builder()
+                .isJoinable(true)
+                .managerId(userId)
+                .roundNum(5)
+                .roomType("random")
+                .build());
+
+        RoomMember newRoomMember = RoomMember.builder()
+                .room(newRoom)
+                .userId(userId)
+                .isReady(false)
+                .build();
+        roomMemberRepository.save(newRoomMember);
+        return newRoom;
+    }
+
+    @Override
+    public Room createCustom(RoomRequestDto.CreateRoom createRoom, Long userId) {
+
+        ResponseDto<MemberInfo> response = userServiceClient.getMember(userId);
+
+        // todo 에러가 났을 경우 처리 -> circuit breaker
+
+        Room newRoom = roomRepository.save(Room.builder()
+                .isJoinable(true)
+                .managerId(userId)
+                .roundNum(createRoom.getRoundNum())
+                .roomType("custom")
+                .build());
+
+        RoomMember newRoomMember = RoomMember.builder()
+                .room(newRoom)
+                .userId(userId)
+                .build();
+        roomMemberRepository.save(newRoomMember);
+        return newRoom;
+    }
+
+    @Override
+    public void inviteParticipant(Long roomId, Long senderId, Long receiverId) {
+        // 수신자가 있는지 확인
+        // todo getMembers(List<Long> ids) api를 이용해 최적화 가능
+        ResponseDto<MemberInfo> senderResponse = userServiceClient.getMember(senderId);
+        ResponseDto<MemberInfo> receiverResponse = userServiceClient.getMember(receiverId);
+
+        // todo 현재 참여자가 온라인에 있는지 확인 -> websocket을 이용한 로직 구현
+
+        StompDto.ParticipantNotificationDto notification = StompDto.ParticipantNotificationDto.builder()
+                .senderId(senderId)
+                .roomId(roomId)
+                .senderNickname(senderResponse.getData().getNickname())
+                .message(senderResponse.getData().getNickname() + "님이 방 초대 요청을 보냈습니다.")
+                .build();
+
+        simpMessagingTemplate.convertAndSend("/topic/participants/" + senderId, notification);
+    }
+
+    @Override
+    public void acceptParticipantRequest(Long roomId, Long senderId, Long receiverId) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("방 정보를 찾을 수 없습니다."));
+
+        List<RoomMember> roomMemberList = roomMemberRepository.findAllByRoom(room);
+
+        if (room.getIsJoinable() && roomMemberList.size() < 6) { // 방 참여 가능하고 인원이 다 안찼는지(최대 6명) 체크
+            roomMemberRepository.save(RoomMember.builder()
+                    .room(room)
+                    .userId(receiverId)
+                    .isReady(false)
+                    .build());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void closeRoom(Long roomId, Long userId) {
+        Room room = roomRepository.findByRoomUid(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 방을 찾을 수 없습니다."));
+
+        List<RoomMember> roomMemberList = roomMemberRepository.findAllByRoom(room);
+        if (room.getRoomType().equals("random")) {
+            if (roomMemberList.size() != 6) throw new IllegalArgumentException("6명이 되기 전까지는 게임을 시작할 수 없습니다.");
+        } else {
+            if (roomMemberList.size() == 1) throw new IllegalArgumentException("2명 이상이 되어야 게임을 시작할 수 있습니다.");
+        }
+
+        if (!roomMemberRepository.existsByRoom_RoomUidAndUserId(roomId, userId)) {
+            throw new IllegalArgumentException("이 방에 참가 중인 사용자만 게임을 시작할 수 있습니다.");
+        }
+
+        if (!room.getIsJoinable()) {
+            throw new IllegalArgumentException("이미 게임이 시작된 방입니다.");
+        }
+
+        room.setJoinable(false);
+    }
+
+    @Override
+    @Transactional
+    public void leaveRoom(Long roomId, Long userId) {
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
+
+        if (!room.getIsJoinable()) {
+            throw new IllegalStateException("진행 중인 방에서는 나갈 수 없습니다.");
+        }
+
+        RoomMember roomMember = roomMemberRepository
+                .findByRoom_RoomUidAndUserId(roomId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("방에 해당 유저가 존재하지 않습니다"));
+
+        roomMemberRepository.delete(roomMember);
+
+        boolean hasRemainingMembers = roomMemberRepository.existsByRoom_RoomUid(roomId);
+
+        if (!hasRemainingMembers) {
+            roomRepository.deleteById(roomId);
+        }
+    }
+
+    @Override
+    @Transactional
+    public boolean toggleReadyRoom(Long roomId, Long userId) {
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
+
+        if (!room.getIsJoinable()) {
+            throw new IllegalStateException("진행 중인 방에서는 레디상태를 변경할 수 없습니다.");
+        }
+
+        RoomMember roomMember = roomMemberRepository
+                .findByRoom_RoomUidAndUserId(roomId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("방에 해당 유저가 존재하지 않습니다"));
+
+        roomMember.changeIsReady(!roomMember.getIsReady());
+        roomMemberRepository.save(roomMember);
+
+        List<RoomMember> members = roomMemberRepository.findByRoom_RoomUid(roomId);
+        long readyCount = members.stream().filter(RoomMember::getIsReady).count();
+        long totalCount = members.size();
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/ready",
+                new ReadyStatusResponse(userId, roomMember.getIsReady())
+        );
+
+        if (readyCount == totalCount) {
+            simpMessagingTemplate.convertAndSend(
+                    "/topic/room/" + roomId + "/can-start",
+                    new GameStartSignal(true)
+            );
+        }
+
+        return roomMember.getIsReady();
+
+    }
+}

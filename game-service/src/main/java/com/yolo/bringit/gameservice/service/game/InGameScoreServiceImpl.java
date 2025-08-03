@@ -1,0 +1,224 @@
+package com.yolo.bringit.gameservice.service.game;
+
+import com.yolo.bringit.gameservice.domain.game.InGameScore;
+import com.yolo.bringit.gameservice.domain.room.Room;
+import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
+import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
+import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.repository.room.RoomRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class InGameScoreServiceImpl implements InGameScoreService {
+    private final InGameScoreRepository ingameScoreRepository;
+    private final RoomRepository roomRepository;
+    //private final MemberRepository  memberRepository;
+    //private final RankingRepository rankingRepository;
+    private final RoomMemberRepository roomMemberRepository;
+
+    /*@Override
+    public List<InGameScoreResponseDto.FinalResult> saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
+        Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
+
+        String key = "room:" + roomId + ":member:" + memberId;
+        InGameScore inGameScore = ingameScoreRepository.findById(key).orElse(
+                InGameScore.builder()
+                        .key(key)
+                        .roomId(roomId)
+                        .memberId(memberId)
+                        .gameScores(new HashMap<>())
+                        .totalScore(0)
+                        .build()
+        );
+
+        Map<Long, Integer> gameScores = inGameScore.getGameScores();
+        int currentGameScore = gameScores.getOrDefault(gameCode, 0);
+        int newGameScore = currentGameScore + score;
+        gameScores.put(gameCode, newGameScore);
+        int newTotalScore = gameScores.values().stream().mapToInt(Integer::intValue).sum();
+
+        inGameScore.changeGameScores(gameScores);
+        inGameScore.changeTotalScore(newTotalScore);
+
+        ingameScoreRepository.save(inGameScore);
+
+        List<InGameScore> livescores = getAllScoresByRoomId(roomId);
+        livescores.sort((a, b) -> Integer.compare(b.getTotalScore(), a.getTotalScore()));
+
+        List<InGameScoreResponseDto.FinalResult> result = new ArrayList<>();
+        int prevScore = -1;
+        int currentRank = 0;
+
+        for (int i = 0; i < livescores.size(); i++) {
+            InGameScore livescore = livescores.get(i);
+            int totalScore = livescore.getTotalScore();
+
+            if (totalScore != prevScore) {
+                currentRank = i + 1;
+            }
+            prevScore = totalScore;
+
+            Member member = memberRepository.findById(livescore.getMemberId())
+                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+
+            // 결과 리스트에 추가
+            result.add(InGameScoreResponseDto.FinalResult.builder()
+                    .memberId(member.getMemberUid())
+                    .nickname(member.getNickname())
+                    .rank(currentRank)
+                    .totalScore(totalScore)
+                    .build());
+        }
+
+        return result;
+    }
+
+    @Transactional
+    @Override
+    public List<InGameScoreResponseDto.FinalResult> saveFinalScore(Long roomId) {
+        Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
+
+        if ("custom".equalsIgnoreCase(room.getRoomType())) {
+            log.info("사용자 설정 방이므로 최종 점수를 저장하지 않습니다.");
+            return Collections.emptyList();
+        }
+
+        List<InGameScore> scores = getAllScoresByRoomId(roomId);
+        scores.sort((a, b) -> Integer.compare(b.getTotalScore(), a.getTotalScore()));
+
+        List<InGameScoreResponseDto.FinalResult> result = new ArrayList<>();
+        int prevScore = -1;
+        int currentRank = 0;
+
+        for (int i = 0; i < scores.size(); i++) {
+            InGameScore score = scores.get(i);
+            int totalScore = score.getTotalScore();
+
+            if (totalScore != prevScore) {
+                currentRank = i + 1;
+            }
+            prevScore = totalScore;
+
+            int finalScore = getScoreByRank(currentRank);
+            int finalXp = getXpByRank(currentRank);
+            int finalCoin = getCoinByRank(currentRank);
+
+            Member member = memberRepository.findById(score.getMemberId())
+                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+
+
+            // 점수 증가 및 등수 count
+            member.addScore(finalScore);
+            if (currentRank == 1) member.increaseFirstWinCount();
+            else if (currentRank == 2) member.increaseSecondWinCount();
+            else if (currentRank == 3) member.increaseThirdWinCount();
+            member.addCoin(finalCoin);
+            member.addXp(finalXp);
+
+            memberRepository.save(member);
+
+            // 결과 리스트에 추가
+            result.add(InGameScoreResponseDto.FinalResult.builder()
+                    .memberId(member.getMemberUid())
+                    .nickname(member.getNickname())
+                    .rank(currentRank)
+                    .totalScore(totalScore)
+                    .build());
+        }
+
+        deleteRoomScores(roomId);
+        return result;
+    }
+
+    private List<InGameScore> getAllScoresByRoomId(Long roomId) {
+        List<InGameScore> result = new ArrayList<>();
+        Iterable<InGameScore> all = ingameScoreRepository.findAll();
+
+        for (InGameScore score : all) {
+            if (score.getKey().startsWith("room:" + roomId + ":")) {
+                result.add(score);
+            }
+        }
+
+        return result;
+    }
+
+
+    private int getScoreByRank(int rank) {
+        return switch (rank) {
+            case 1 -> 20;
+            case 2 -> 15;
+            case 3 -> 10;
+            default -> 0;
+        };
+    }
+
+    private int getXpByRank(int rank) {
+        return switch (rank) {
+            case 1 -> 20;
+            case 2 -> 15;
+            case 3 -> 10;
+            default -> 0;
+        };
+    }
+
+    private int getCoinByRank(int rank) {
+        return switch (rank) {
+            case 1 -> 400;
+            case 2 -> 300;
+            case 3 -> 200;
+            default -> 100;
+        };
+    }
+
+    private void deleteRoomScores(Long roomId) {
+        Iterable<InGameScore> all = ingameScoreRepository.findAll();
+        List<String> toDelete = new ArrayList<>();
+
+        for (InGameScore score : all) {
+            if (score.getKey().startsWith("room:" + roomId + ":")) {
+                toDelete.add(score.getKey());
+            }
+        }
+
+        ingameScoreRepository.deleteAllById(toDelete);
+    }
+
+
+    @Override
+    public void saveYoloUp(Long roomId, Long memberId) {
+        boolean exists = roomMemberRepository.existsByRoom_RoomUidAndMember_MemberUid(roomId, memberId);
+        if (!exists) {
+            throw new IllegalArgumentException("해당 방에 참가한 유저가 아닙니다.");
+        }
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+
+        member.increaseYoloScore();
+        memberRepository.save(member);
+    }
+
+    @Override
+    public void saveYoloDown(Long roomId, Long memberId) {
+        boolean exists = roomMemberRepository.existsByRoom_RoomUidAndMember_MemberUid(roomId, memberId);
+        if (!exists) {
+            throw new IllegalArgumentException("해당 방에 참가한 유저가 아닙니다.");
+        }
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+
+        member.decreaseYoloScore();
+        memberRepository.save(member);
+    }*/
+}

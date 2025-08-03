@@ -14,7 +14,7 @@ import org.springframework.util.StringUtils;
 @Component
 @RequiredArgsConstructor
 public class StompHandler implements ChannelInterceptor {
-    @Value("${app.jwt.secret}")
+    @Value("${token.secret}")
     private String key;
 
     private final TokenProvider tokenProvider;
