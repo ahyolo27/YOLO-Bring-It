@@ -1,7 +1,11 @@
 package com.yolo.bringit.gameservice.service.game;
 
+import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
 import com.yolo.bringit.gameservice.domain.room.Room;
+import com.yolo.bringit.gameservice.dto.ResponseDto;
+import com.yolo.bringit.gameservice.dto.client.ClientRequestDto;
+import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
 import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
@@ -19,11 +23,13 @@ import java.util.*;
 public class InGameScoreServiceImpl implements InGameScoreService {
     private final InGameScoreRepository ingameScoreRepository;
     private final RoomRepository roomRepository;
+
+    private final UserServiceClient userServiceClient;
     //private final MemberRepository  memberRepository;
     //private final RankingRepository rankingRepository;
     private final RoomMemberRepository roomMemberRepository;
 
-    /*@Override
+    @Override
     public List<InGameScoreResponseDto.FinalResult> saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
         Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
@@ -66,13 +72,17 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             }
             prevScore = totalScore;
 
-            Member member = memberRepository.findById(livescore.getMemberId())
-                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+            /*Member member = memberRepository.findById(livescore.getMemberId())
+                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));*/
+
+            ResponseDto<ClientResponseDto.MemberInfo> response = userServiceClient.getMember(memberId);
+            ClientResponseDto.MemberInfo memberInfo = response.getData();
+           // todo 에러가 났을 경우 처리 -> circuit breaker
 
             // 결과 리스트에 추가
             result.add(InGameScoreResponseDto.FinalResult.builder()
-                    .memberId(member.getMemberUid())
-                    .nickname(member.getNickname())
+                    .memberId(memberInfo.getMemberUid())
+                    .nickname(memberInfo.getNickname())
                     .rank(currentRank)
                     .totalScore(totalScore)
                     .build());
@@ -99,6 +109,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         int prevScore = -1;
         int currentRank = 0;
 
+        List<ClientRequestDto.FinalScorePacket> list = new ArrayList<>();
         for (int i = 0; i < scores.size(); i++) {
             InGameScore score = scores.get(i);
             int totalScore = score.getTotalScore();
@@ -112,28 +123,40 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             int finalXp = getXpByRank(currentRank);
             int finalCoin = getCoinByRank(currentRank);
 
-            Member member = memberRepository.findById(score.getMemberId())
-                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+            list.add(ClientRequestDto.FinalScorePacket.builder()
+                            .userId(score.getMemberId())
+                            .finalScore(finalScore)
+                            .finalXp(finalXp)
+                            .finalCoin(finalCoin)
+                            .currentRank(currentRank)
+                            .totalScore(totalScore)
+                            .build());
 
+            /*Member member = memberRepository.findById(score.getMemberId())
+                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));*/
+            //ResponseDto<MemberInfo> response = userServiceClient.getMember(score.getMemberId());
 
             // 점수 증가 및 등수 count
-            member.addScore(finalScore);
+            /*member.addScore(finalScore);
             if (currentRank == 1) member.increaseFirstWinCount();
             else if (currentRank == 2) member.increaseSecondWinCount();
             else if (currentRank == 3) member.increaseThirdWinCount();
             member.addCoin(finalCoin);
             member.addXp(finalXp);
 
-            memberRepository.save(member);
+            memberRepository.save(member);*/
 
             // 결과 리스트에 추가
-            result.add(InGameScoreResponseDto.FinalResult.builder()
+            /*result.add(InGameScoreResponseDto.FinalResult.builder()
                     .memberId(member.getMemberUid())
                     .nickname(member.getNickname())
                     .rank(currentRank)
                     .totalScore(totalScore)
-                    .build());
+                    .build());*/
         }
+
+        // feign api call
+
 
         deleteRoomScores(roomId);
         return result;
@@ -194,7 +217,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     }
 
 
-    @Override
+    /*@Override
     public void saveYoloUp(Long roomId, Long memberId) {
         boolean exists = roomMemberRepository.existsByRoom_RoomUidAndMember_MemberUid(roomId, memberId);
         if (!exists) {

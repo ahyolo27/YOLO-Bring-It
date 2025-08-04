@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
+import java.util.List;
+
 public class MemberRequestDto {
     @Builder
     @Getter
@@ -58,5 +60,26 @@ public class MemberRequestDto {
     public static class FindPassword {
         private String email;
         private String name;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class UpdateFinalScore {
+        List<FinalScorePacket> finalScoreList;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FinalScorePacket {
+        long userId;
+        int finalScore;
+        int finalXp;
+        int finalCoin;
+        int currentRank;
+        int totalScore;
     }
 }

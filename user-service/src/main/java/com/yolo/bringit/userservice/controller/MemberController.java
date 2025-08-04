@@ -130,6 +130,17 @@ public class MemberController {
         }
     }
 
+    @Operation(summary="게임 점수 벌크 업데이트", description = "게임 점수를 벌크 업데이트합니다.")
+    @PatchMapping("/bulk-update-score")
+    public ResponseEntity<?> bulkUpdateScore(@RequestBody MemberRequestDto.UpdateFinalScore updateFinalScore) {
+        try {
+            //memberService.withdraw(loginMember.getMemberUid());
+            return responseHandler.success("회원 탈퇴가 완료되었습니다.");
+        } catch(Exception e) {
+            return responseHandler.fail("게임 점수 벌크 업데이트에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
     @Operation(summary="최근에 같이 게임한 유저 조회", description = "최근에 같이 게임한 유저를 조회합니다.")
     @GetMapping("/lastgameusers")
     public ResponseEntity<?> lastGameUser(@AuthenticationPrincipal Member currentMember) {

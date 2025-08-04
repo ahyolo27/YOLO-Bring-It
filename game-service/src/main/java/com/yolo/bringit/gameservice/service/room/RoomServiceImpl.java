@@ -4,8 +4,7 @@ import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.domain.room.RoomMember;
 import com.yolo.bringit.gameservice.dto.ResponseDto;
-import com.yolo.bringit.gameservice.dto.client.BlockedMemberInfo;
-import com.yolo.bringit.gameservice.dto.client.MemberInfo;
+import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.room.RoomRequestDto;
 import com.yolo.bringit.gameservice.dto.stomp.GameStartSignal;
 import com.yolo.bringit.gameservice.dto.stomp.ReadyStatusResponse;
@@ -48,7 +47,7 @@ public class RoomServiceImpl implements RoomService {
                 .collect(Collectors.groupingBy(RoomMember::getRoom));
 
         /* Using a feign client */
-        ResponseDto<List<BlockedMemberInfo>> dto = userServiceClient.getBlockedUsers();
+        ResponseDto<List<ClientResponseDto.BlockedMemberInfo>> dto = userServiceClient.getBlockedUsers();
 
         Set<Long> blockedIds = dto.getData().stream().map(b -> b.getMemberUid()).collect(Collectors.toSet());
 
@@ -89,7 +88,7 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public Room createCustom(RoomRequestDto.CreateRoom createRoom, Long userId) {
 
-        ResponseDto<MemberInfo> response = userServiceClient.getMember(userId);
+        ResponseDto<ClientResponseDto.MemberInfo> response = userServiceClient.getMember(userId);
 
         // todo 에러가 났을 경우 처리 -> circuit breaker
 
@@ -112,8 +111,8 @@ public class RoomServiceImpl implements RoomService {
     public void inviteParticipant(Long roomId, Long senderId, Long receiverId) {
         // 수신자가 있는지 확인
         // todo getMembers(List<Long> ids) api를 이용해 최적화 가능
-        ResponseDto<MemberInfo> senderResponse = userServiceClient.getMember(senderId);
-        ResponseDto<MemberInfo> receiverResponse = userServiceClient.getMember(receiverId);
+        ResponseDto<ClientResponseDto.MemberInfo> senderResponse = userServiceClient.getMember(senderId);
+        ResponseDto<ClientResponseDto.MemberInfo> receiverResponse = userServiceClient.getMember(receiverId);
 
         // todo 현재 참여자가 온라인에 있는지 확인 -> websocket을 이용한 로직 구현
 
