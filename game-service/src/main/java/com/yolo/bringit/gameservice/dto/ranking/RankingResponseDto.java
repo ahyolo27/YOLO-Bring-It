@@ -1,14 +1,11 @@
 package com.yolo.bringit.gameservice.dto.ranking;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.util.List;
 
 public class RankingResponseDto {
-    @Getter
+    @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor

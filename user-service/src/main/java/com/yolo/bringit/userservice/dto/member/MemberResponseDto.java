@@ -21,4 +21,38 @@ public class MemberResponseDto {
         private Long memberUid;
         private String nickname;
     }
+
+    @Builder
+    @Getter
+    @AllArgsConstructor
+    public static class MemberInfoWithUid {
+        private Long memberUid;
+        private String name;
+        private String email;
+        private String nickname;
+        private String intro;
+    }
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ScoreInfo {
+        private Long userId;
+        private String nickname;
+        private Integer rank;
+        private Integer totalScore;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public class MemberSimpleInfo {
+        private Long memberUid;
+        private String nickname;
+        private Integer score;
+        private boolean isDeleted;
+    }
 }

@@ -25,9 +25,8 @@ public class RankingController {
             @RequestParam(defaultValue = "10") int size,
             @RequestHeader("X-MEMBER-UID") Long userId) {
 
-        //RankingResponseDto.GameRankingPage rankings = rankingService.getRankingsByGame(gameCode, member, page, size);
-        //return ResponseEntity.ok(rankings);
-        return null;
+        RankingResponseDto.GameRankingPage rankings = rankingService.getRankingsByGame(gameCode, userId, page, size);
+        return ResponseEntity.ok(rankings);
     }
 
     @Operation(summary = "전체점수", description = "전체 점수를 제공합니다")
@@ -37,8 +36,7 @@ public class RankingController {
             @RequestParam(defaultValue = "10") int size,
             @RequestHeader("X-MEMBER-UID") Long userId) {
 
-        //RankingResponseDto.GameRankingPage rankings = rankingService.getTotalRankings(member, page, size);
-        //return ResponseEntity.ok(rankings);
-        return null;
+        RankingResponseDto.GameRankingPage rankings = rankingService.getTotalRankings(userId, page, size);
+        return ResponseEntity.ok(rankings);
     }
 }

@@ -1,7 +1,6 @@
 package com.yolo.bringit.userservice.controller;
 
 import com.yolo.bringit.userservice.domain.member.Member;
-import com.yolo.bringit.userservice.dto.ResponseDto;
 import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
@@ -19,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -32,6 +32,7 @@ public class MemberController {
     private final ResponseHandler responseHandler;
     private final EmailUtil emailUtil;
 
+    @Operation(summary = "상태 체크", description = "서버가 살아있는지 확인합니다.")
     @GetMapping("/health-check")
     public String status() {
         return String.format("It's Working in User Service"
@@ -132,25 +133,30 @@ public class MemberController {
 
     @Operation(summary="게임 점수 벌크 업데이트", description = "게임 점수를 벌크 업데이트합니다.")
     @PatchMapping("/bulk-update-score")
-    public ResponseEntity<?> bulkUpdateScore(@RequestBody MemberRequestDto.UpdateFinalScore updateFinalScore) {
+    public ResponseEntity<?> bulkUpdateScore(@RequestBody List<Map<String, Object>> scoreList) {
         try {
-            //memberService.withdraw(loginMember.getMemberUid());
-            return responseHandler.success("회원 탈퇴가 완료되었습니다.");
+            List<MemberResponseDto.ScoreInfo> list = memberService.bulkUpdateScore(scoreList);
+            return responseHandler.success(list);
         } catch(Exception e) {
             return responseHandler.fail("게임 점수 벌크 업데이트에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @Operation(summary="최근에 같이 게임한 유저 조회", description = "최근에 같이 게임한 유저를 조회합니다.")
-    @GetMapping("/lastgameusers")
+    /*@Operation(summary="최근에 같이 게임한 유저 조회", description = "최근에 같이 게임한 유저를 조회합니다.")
+    @GetMapping("/last-game-users")
     public ResponseEntity<?> lastGameUser(@AuthenticationPrincipal Member currentMember) {
         try {
-            // todo game service와 연동 필요
-            //List<MemberResponseDto.MemberInfoWithUid> lastgemeusers = memberService.lastGameUser(currentMember.getMemberUid());
-            //return responseDto.success(lastgemeusers);
-            return null;
+            List<MemberResponseDto.MemberInfoWithUid> lastGameUsers = memberService.lastGameUser(currentMember.getMemberUid());
+            return responseHandler.success(lastGameUsers);
         } catch(Exception e) {
             return responseHandler.fail("최근에 같이 게임한 유저를 불러오기 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }*/
+
+    @Operation(summary="멤버ID에 해당하는 살아있는 멤버 조회", description = "멤버ID에 해당하는 멤버를 조회합니다.")
+    @PostMapping("/active-member-info-map")
+    public ResponseEntity<?> getActiveMemberInfoMap(@RequestBody List<Long> memberIds) {
+        Map<Long, MemberResponseDto.MemberSimpleInfo> result = memberService.getActiveMemberInfoMap(memberIds);
+        return responseHandler.success(result);
     }
 }

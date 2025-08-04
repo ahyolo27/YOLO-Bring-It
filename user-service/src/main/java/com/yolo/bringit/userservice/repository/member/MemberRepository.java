@@ -16,4 +16,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     boolean existsByNickname(String nickname);
     boolean existsByEmail(String email);
     List<Member> findByIsDeletedFalseOrderByScoreDesc();
+    List<Member> findByNicknameContaining(String nickname);
+    List<Member> findByMemberUidInAndIsDeletedFalse(List<Long> memberIds);
 }

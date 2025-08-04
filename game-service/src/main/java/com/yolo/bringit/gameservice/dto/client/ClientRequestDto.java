@@ -1,16 +1,24 @@
 package com.yolo.bringit.gameservice.dto.client;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+
+import java.util.List;
 
 public class ClientRequestDto {
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class UpdateFinalScore {
+        List<ClientRequestDto.FinalScorePacket> finalScoreList;
+    }
+
     @Data
     @Builder
     @AllArgsConstructor
     @NoArgsConstructor
-    public class FinalScorePacket {
+    public static class FinalScorePacket {
         long userId;
         int finalScore;
         int finalXp;

@@ -170,4 +170,36 @@ public class Member extends BaseTimeEntity implements UserDetails {
         this.intro = intro;
     }
 
+    public void addXp(int xp) {
+        this.xp += xp;
+    }
+
+    public void addCoin(int coin) {
+        this.coin += coin;
+    }
+
+    public void addScore(int score) {
+        this.score += score;
+    }
+
+    public void increaseFirstWinCount() {
+        this.firstWinCnt++;
+    }
+
+    public void increaseSecondWinCount() {
+        this.secondWinCnt++;
+    }
+
+    public void increaseThirdWinCount() {
+        this.thirdWinCnt++;
+    }
+
+    public void increaseYoloScore() {
+        this.yoloScore += 10;
+    }
+
+    public void decreaseYoloScore() {
+        this.yoloScore -= 10;
+    }
+
 }

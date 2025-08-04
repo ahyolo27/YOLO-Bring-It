@@ -1,16 +1,13 @@
 package com.yolo.bringit.gameservice.dto.client;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 public class ClientResponseDto {
     @Getter
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public class BlockedMemberInfo {
+    public static class BlockedMemberInfo {
         private Long memberUid;
         private String nickname;
     }
@@ -19,11 +16,34 @@ public class ClientResponseDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public class MemberInfo {
+    public static class MemberInfo {
         private Long memberUid;
         private String name;
         private String email;
         private String nickname;
         private String intro;
+    }
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ScoreInfo {
+        private Long userId;
+        private String nickname;
+        private Integer rank;
+        private Integer totalScore;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public class MemberSimpleInfo {
+        private Long memberUid;
+        private String nickname;
+        private Integer score;
+        private boolean isDeleted;
     }
 }

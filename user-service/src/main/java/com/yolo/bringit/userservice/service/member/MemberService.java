@@ -2,8 +2,11 @@ package com.yolo.bringit.userservice.service.member;
 
 import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
+import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.dto.token.TokenResponseDto;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface MemberService {
@@ -15,4 +18,8 @@ public interface MemberService {
     Optional<Member> getMemberByEmailAndName(String email, String name);
     //    public void encodeExistingPasswords();
     Member updateByMemberUid(Long memberId, MemberRequestDto.UpdateMemberRequestDto newMember) throws Exception;
+    List<MemberResponseDto.ScoreInfo> bulkUpdateScore(List<Map<String, Object>> scoreList);
+    List<MemberResponseDto.MemberInfoWithUid> lastGameUser(Long memberId);
+    List<MemberResponseDto.MemberInfoWithUid> searchMemberByNickname(String keyword);
+    Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds);
 }
