@@ -12,6 +12,6 @@ import java.util.List;
 public interface RankingRepository extends JpaRepository<Ranking, Long> {
     //int countByGame_GameCodeAndMember_IsDeletedFalseAndScoreGreaterThan(Long gameCode, int score);
     //Page<Ranking> findByGame_GameCodeAndMember_IsDeletedFalseOrderByScoreDesc(Long gameCode, Pageable pageable);
-    Page<Ranking> findByGameCode(Long gameCode, Pageable pageable);
+    Page<Ranking> findByGame_GameCode(Long gameCode, Pageable pageable);
     List<Ranking> findAllByOrderByScoreDesc();
 }

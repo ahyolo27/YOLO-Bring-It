@@ -25,16 +25,21 @@ public class ItemMemberServiceImpl implements ItemMemberService {
     @Transactional
     public ItemMember purchaseItem(ItemMemberRequestDto.PurchaseItem purchaseItem, Member member) {
         // 1. 해당 아이템이 존재하나 확인
-        Optional<Item> optionalItem = itemRepository.findById(purchaseItem.getItemId());
+        Item item = itemRepository.findById(purchaseItem.getItemId())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 아이템입니다."));
 
-        if (!optionalItem.isEmpty()) { // 아이템이 존재하면
-            ItemMember createdItemMember = itemMemberRepository.save(ItemMember.builder()
-                    .item(optionalItem.get())
-                    .member(member)
-                    .build());
+        // 2. 코인이 아이템을 구매하기에 부족하지 않은지 확인
+        int cost = item.getCost();
+        if (member.getCoin() < cost)
+            throw new IllegalStateException("보유 코인이 부족합니다.");
 
-            return createdItemMember;
-        }
+        // 3. 아이템 구매
+        member.subtractCoin(cost);
+        member.addUsedCoin(cost);
+        ItemMember createdItemMember = itemMemberRepository.save(ItemMember.builder()
+                .item(item)
+                .member(member)
+                .build());
 
         return null;
     }

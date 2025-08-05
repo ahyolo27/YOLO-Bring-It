@@ -28,7 +28,7 @@ public class RankingServiceImpl implements RankingService {
     @Override
     public RankingResponseDto.GameRankingPage getRankingsByGame(Long gameCode, Long userId, int page, int size) {
         Pageable pageable = PageRequest.of(page, Integer.MAX_VALUE, Sort.by(Sort.Direction.DESC, "score"));
-        List<Ranking> allRankings = rankingRepository.findByGameCode(gameCode, pageable).getContent();
+        List<Ranking> allRankings = rankingRepository.findByGame_GameCode(gameCode, pageable).getContent();
 
         // 필요한 memberIds 추출
         Set<Long> memberIds = allRankings.stream()

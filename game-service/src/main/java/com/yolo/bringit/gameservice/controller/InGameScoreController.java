@@ -41,7 +41,7 @@ public class InGameScoreController {
     public ResponseEntity<?> saveFinalScore(@PathVariable("room-id") Long roomId,
                                             @RequestHeader("X-MEMBER-UID") Long userId) {
         try {
-            List<InGameScoreResponseDto.FinalResult> result = inGameScoreService.saveFinalScore(roomId);
+            List<InGameScoreResponseDto.FinalResult> result = inGameScoreService.saveFinalScore(userId, roomId);
             return responseHandler.success(result);
         } catch (Exception e) {
             return responseHandler.fail("최종 점수 저장 중 오류가 발생했습니다",HttpStatus.INTERNAL_SERVER_ERROR);

@@ -42,6 +42,8 @@ public class MemberResponseDto {
         private String nickname;
         private Integer rank;
         private Integer totalScore;
+        private Integer playCnt;
+        private Integer firstWinCnt;
     }
 
     @Getter
@@ -49,9 +51,12 @@ public class MemberResponseDto {
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public class MemberSimpleInfo {
+    public static class MemberSimpleInfo {
         private Long memberUid;
+        private String name;
+        private String email;
         private String nickname;
+        private String intro;
         private Integer score;
         private boolean isDeleted;
     }

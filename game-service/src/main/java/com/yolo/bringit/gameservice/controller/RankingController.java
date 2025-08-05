@@ -26,7 +26,7 @@ public class RankingController {
             @RequestHeader("X-MEMBER-UID") Long userId) {
 
         RankingResponseDto.GameRankingPage rankings = rankingService.getRankingsByGame(gameCode, userId, page, size);
-        return ResponseEntity.ok(rankings);
+        return responseHandler.success(rankings);
     }
 
     @Operation(summary = "전체점수", description = "전체 점수를 제공합니다")
@@ -37,6 +37,6 @@ public class RankingController {
             @RequestHeader("X-MEMBER-UID") Long userId) {
 
         RankingResponseDto.GameRankingPage rankings = rankingService.getTotalRankings(userId, page, size);
-        return ResponseEntity.ok(rankings);
+        return responseHandler.success(rankings);
     }
 }

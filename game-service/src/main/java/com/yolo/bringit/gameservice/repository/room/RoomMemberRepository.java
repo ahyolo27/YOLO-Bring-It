@@ -17,5 +17,5 @@ public interface RoomMemberRepository extends JpaRepository<RoomMember, Long> {
     Optional<RoomMember> findByRoom_RoomUidAndUserId(Long roomUid, Long memberUid);
     boolean existsByRoom_RoomUid(Long roomUid);
     List<RoomMember> findByRoom_RoomUid(Long roomId);
-    /*List<RoomMember> findByMember_MemberUidOrderByRoom_RoomUidDesc(Long memberId);*/
+    List<RoomMember> findByUserIdOrderByRoom_RoomUidDesc(Long memberId);
 }

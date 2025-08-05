@@ -4,6 +4,7 @@ import com.yolo.bringit.userservice.security.filter.JwtAuthenticationFilter;
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
 import com.yolo.bringit.userservice.security.service.UserUserDetailsService;
 import com.yolo.bringit.userservice.service.member.MemberService;
+import com.yolo.bringit.userservice.service.oauth.OAuth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.security.ConditionalOnDefaultWebSecurity;
@@ -20,6 +21,7 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -37,8 +39,8 @@ public class SecurityConfig {
     /*@Value("${app.front.url}")
     private String frontUrl;*/
 
-    //private final OAuth2UserService oAuth2UserService;
-    //private final OAuth2SuccessHandler oAuth2SuccessHandler;
+    private final OAuth2UserService oAuth2UserService;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
     @Bean
     public JwtAuthenticationFilter jwtAuthenticationFilter(
@@ -66,10 +68,10 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.disable()) // H2 Console 프레임 보호 비활성화
                 )
-                /*.oauth2Login(oauth2 -> oauth2
+                .oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(user -> user.userService(oAuth2UserService))
                         .successHandler(oAuth2SuccessHandler)
-                )*/
+                )
                 .addFilterAfter(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

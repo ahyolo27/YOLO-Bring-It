@@ -7,6 +7,7 @@ import com.yolo.bringit.userservice.dto.token.TokenRequestDto;
 import com.yolo.bringit.userservice.dto.token.TokenResponseDto;
 import com.yolo.bringit.userservice.service.member.MemberService;
 import com.yolo.bringit.userservice.service.token.RefreshTokenService;
+import com.yolo.bringit.userservice.service.token.StaleTokenService;
 import com.yolo.bringit.userservice.service.token.VerificationTokenService;
 import com.yolo.bringit.userservice.util.ErrorUtil;
 import com.yolo.bringit.userservice.util.ResponseHandler;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TokenController {
     private final MemberService memberService;
     private final RefreshTokenService refreshTokenService;
+    private final StaleTokenService staleTokenService;
     private final VerificationTokenService verificationTokenService;
 
     private final ErrorUtil errorUtil;
@@ -70,6 +72,7 @@ public class TokenController {
         String accessToken = header.replace("Bearer ", "").trim();
 
         if (accessToken != null && !accessToken.isEmpty()) {
+            staleTokenService.writeTokenInfo(accessToken); // stale token 등록
             refreshTokenService.removeRefreshToken(accessToken);
 
             return responseHandler.success("logout success ");

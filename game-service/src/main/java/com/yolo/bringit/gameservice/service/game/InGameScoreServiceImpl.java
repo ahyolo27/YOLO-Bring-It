@@ -12,6 +12,7 @@ import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import com.yolo.bringit.gameservice.service.producer.EventProducer;
 import com.yolo.bringit.saga.YoloScoreChangedEvent;
+import com.yolo.bringit.userservice.domain.member.Member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -97,7 +98,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
     @Transactional
     @Override
-    public List<InGameScoreResponseDto.FinalResult> saveFinalScore(Long roomId) {
+    public List<InGameScoreResponseDto.FinalResult> saveFinalScore(Long userId, Long roomId) {
         Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
 
@@ -111,6 +112,9 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
         int prevScore = -1;
         int currentRank = 0;
+
+        boolean isCurrentMemberUpdated = false;
+        Member updatedCurrentMember = null;
 
         List<Map<String, Object>> list = new ArrayList<>();
         for (int i = 0; i < scores.size(); i++) {
@@ -134,10 +138,23 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             finalScoreMap.put("finalCoin", finalCoin);
             finalScoreMap.put("currentRank", currentRank);
             finalScoreMap.put("totalScore", totalScore);
+
+            if (score.getMemberId().equals(userId)) {
+                isCurrentMemberUpdated = true;
+            }
         }
 
         // feign api call
         List<ClientResponseDto.ScoreInfo> scoreInfos = userServiceClient.bulkUpdateScore(list).getData();
+
+        if (isCurrentMemberUpdated) { // current member가 업데이트 됨
+            ClientResponseDto.ScoreInfo currentMemberScoreInfo = scoreInfos.stream().filter(i -> i.getUserId().equals(userId)).findFirst().get();
+
+            // 업적: 30회 플레이
+            if (currentMemberScoreInfo.getPlayCnt() == 30) {
+
+            }
+        }
 
         List<InGameScoreResponseDto.FinalResult> result = scoreInfos.stream().map(s -> InGameScoreResponseDto.FinalResult.builder()
                         .memberId(s.getUserId())

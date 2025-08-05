@@ -9,11 +9,12 @@ import org.springframework.data.redis.core.index.Indexed;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @RedisHash(value="rtk", timeToLive = 60*60*24*7)
 @ToString
-public class RefreshToken {
+public class  RefreshToken {
     @Id
     private String email;
-    private String accessToken;
 
+    @Indexed
+    private String accessToken;
     @Indexed
     private String refreshToken;
 

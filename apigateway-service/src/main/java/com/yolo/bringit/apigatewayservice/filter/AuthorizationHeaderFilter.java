@@ -1,5 +1,6 @@
 package com.yolo.bringit.apigatewayservice.filter;
 
+import com.yolo.bringit.apigatewayservice.repository.token.StaleTokenRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
@@ -18,10 +19,12 @@ import reactor.core.publisher.Mono;
 @Slf4j
 public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<AuthorizationHeaderFilter.Config> {
     Environment env;
+    StaleTokenRepository staleTokenRepository;
 
-    public AuthorizationHeaderFilter(Environment env) {
+    public AuthorizationHeaderFilter(Environment env, StaleTokenRepository staleTokenRepository) {
         super(Config.class);
         this.env = env;
+        this.staleTokenRepository = staleTokenRepository;
     }
 
     public static class Config {
@@ -39,6 +42,10 @@ public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<Auth
 
             String authorizationHeader = request.getHeaders().get(HttpHeaders.AUTHORIZATION).get(0);
             String jwt = authorizationHeader.replace("Bearer ", "");
+
+            if (staleTokenRepository.findByAccessToken(jwt).isPresent()) {
+                return onError(exchange, "JWT token is not valid", HttpStatus.UNAUTHORIZED);
+            }
 
             if (!isJwtValid(jwt)) {
                 return onError(exchange, "JWT token is not valid", HttpStatus.UNAUTHORIZED);

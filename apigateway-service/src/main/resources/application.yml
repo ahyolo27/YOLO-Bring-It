@@ -16,6 +16,11 @@ spring:
     port: 5672
     username: guest
     password: guest
+  # redis -> user-service redis와 동기화되어야 함
+  data:
+    redis:
+      port: 6379
+      host: localhost
   cloud:
     gateway:
       server:

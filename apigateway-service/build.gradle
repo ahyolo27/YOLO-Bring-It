@@ -42,6 +42,9 @@ dependencies {
 	implementation 'org.springframework.cloud:spring-cloud-starter-config'
 	implementation 'org.springframework.cloud:spring-cloud-starter-bootstrap'
 
+	// redis
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis:3.2.0'
+
 	// amqp
 	implementation 'org.springframework.cloud:spring-cloud-starter-bus-amqp'
 

@@ -6,8 +6,10 @@ import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.dto.token.TokenResponseDto;
 import com.yolo.bringit.userservice.enums.Authority;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
+import com.yolo.bringit.userservice.repository.token.VerificationTokenRepository;
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
 import com.yolo.bringit.userservice.service.token.RefreshTokenService;
+import com.yolo.bringit.userservice.util.EmailUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,16 +33,16 @@ public class MemberServiceImpl implements MemberService {
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
     private final TokenProvider tokenProvider;
 
-    //private final EmailUtil emailUtil;
-    //private final VerificationTokenRepository verificationTokenRepository;
+    private final EmailUtil emailUtil;
+    private final VerificationTokenRepository verificationTokenRepository;
 
     @Transactional
     @Override
     public void signUp(MemberRequestDto.SignUp request) {
-        //boolean isVerified = verificationTokenRepository.existsByEmailAndUsedTrue(request.getEmail());
-        /*if (!isVerified) {
+        boolean isVerified = verificationTokenRepository.existsByEmailAndUsedTrue(request.getEmail());
+        if (!isVerified) {
             throw new IllegalArgumentException("이메일 인증이 완료되지 않았습니다.");
-        }*/
+        }
 
         if (memberRepository.existsByNickname(request.getNickname())) {
             throw new IllegalArgumentException("중복된 닉네임입니다.");
@@ -57,6 +59,7 @@ public class MemberServiceImpl implements MemberService {
                 .usedCoin(0)
                 .yoloScore(0)
                 .score(0)
+                .playCnt(0)
                 .firstWinCnt(0)
                 .secondWinCnt(0)
                 .thirdWinCnt(0)
@@ -188,11 +191,14 @@ public class MemberServiceImpl implements MemberService {
             else if (currentRank == 3) member.increaseThirdWinCount();
             member.addCoin(finalCoin);
             member.addXp(finalXp);
+            member.increasePlayCount();
 
             result.add(MemberResponseDto.ScoreInfo.builder()
                             .rank(currentRank)
                             .userId((Long) map.get("userId"))
                             .totalScore(totalScore)
+                            .playCnt(member.getPlayCnt())
+                            .firstWinCnt(member.getFirstWinCnt())
                             .nickname(member.getNickname())
                             .build());
         }
@@ -204,37 +210,6 @@ public class MemberServiceImpl implements MemberService {
     @Transactional
     public Optional<Member> getMemberByEmailAndName(String email, String name) {
         return memberRepository.findByEmailAndName(email, name);
-    }
-
-    @Override
-    public List<MemberResponseDto.MemberInfoWithUid> lastGameUser(Long memberId) {
-        // memberId가 참여했던 방들 중, room.isJoinable == false을 roomUid 기준 내림차순 정렬
-        /*List<RoomMember> roomMembers = roomMemberRepository.findByMember_MemberUidOrderByRoom_RoomUidDesc(memberId);
-
-        for (RoomMember myEntry : roomMembers) {
-            Room room = myEntry.getRoom();
-
-            if (!room.getIsJoinable()) {
-                // 함께 있었던 멤버들을 조회
-                List<RoomMember> allMembers = roomMemberRepository.findAllByRoom(room);
-
-                return allMembers.stream()
-                        .map(rm -> rm.getMember())
-                        .filter(m -> !m.getMemberUid().equals(memberId)) // 본인은 제외
-                        .map(m -> MemberResponseDto.MemberInfoWithUid.builder()
-                                .memberUid(m.getMemberUid())
-                                .name(m.getName())
-                                .email(m.getEmail())
-                                .nickname(m.getNickname())
-                                .intro(m.getIntro())
-                                .build()
-                        )
-                        .collect(Collectors.toList());
-            }
-        }*/
-
-        // 게임한 방이 없거나 모두 진행 중이라면 빈 리스트 반환
-        return List.of();
     }
 
     @Override
@@ -260,6 +235,9 @@ public class MemberServiceImpl implements MemberService {
                 .collect(Collectors.toMap(
                         Member::getMemberUid,
                         m -> MemberResponseDto.MemberSimpleInfo.builder()
+                                .email(m.getEmail())
+                                .name(m.getName())
+                                .intro(m.getIntro())
                                 .memberUid(m.getMemberUid())
                                 .nickname(m.getNickname())
                                 .isDeleted(m.getIsDeleted())

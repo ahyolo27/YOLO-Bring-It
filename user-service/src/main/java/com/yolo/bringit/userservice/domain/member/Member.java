@@ -78,6 +78,10 @@ public class Member extends BaseTimeEntity implements UserDetails {
     @Column(name = "third_win_cnt", nullable = false)
     private Integer thirdWinCnt;
 
+    @Comment("전체 판 수")
+    @Column(name = "play_cnt", nullable = false)
+    private Integer playCnt;
+
     @Comment("탈퇴 여부")
     @Column(name = "is_deleted", nullable = false)
     private Boolean isDeleted;
@@ -152,7 +156,7 @@ public class Member extends BaseTimeEntity implements UserDetails {
     }
 
     @Builder
-    public Member(String name, String email, String password, String nickname, String intro, Integer xp, Integer coin, Integer usedCoin, Integer yoloScore, Integer score, Integer firstWinCnt, Integer secondWinCnt, Integer thirdWinCnt, Boolean isDeleted, List<String> roles) {
+    public Member(String name, String email, String password, String nickname, String intro, Integer xp, Integer coin, Integer usedCoin, Integer yoloScore, Integer score, Integer firstWinCnt, Integer secondWinCnt, Integer thirdWinCnt, Integer playCnt, Boolean isDeleted, List<String> roles) {
         this.name = name;
         this.email = email;
         this.nickname = nickname;
@@ -165,6 +169,7 @@ public class Member extends BaseTimeEntity implements UserDetails {
         this.firstWinCnt = firstWinCnt;
         this.secondWinCnt = secondWinCnt;
         this.thirdWinCnt = thirdWinCnt;
+        this.playCnt = playCnt;
         this.isDeleted = isDeleted;
         this.roles = roles;
         this.intro = intro;
@@ -176,6 +181,14 @@ public class Member extends BaseTimeEntity implements UserDetails {
 
     public void addCoin(int coin) {
         this.coin += coin;
+    }
+
+    public void addUsedCoin(int coin) {
+        this.usedCoin += coin;
+    }
+
+    public void subtractCoin(int coin) {
+        this.coin -= coin;
     }
 
     public void addScore(int score) {
@@ -202,4 +215,5 @@ public class Member extends BaseTimeEntity implements UserDetails {
         this.yoloScore -= 10;
     }
 
+    public void increasePlayCount() { this.playCnt++;}
 }

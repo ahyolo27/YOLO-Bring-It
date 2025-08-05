@@ -19,7 +19,6 @@ public interface MemberService {
     //    public void encodeExistingPasswords();
     Member updateByMemberUid(Long memberId, MemberRequestDto.UpdateMemberRequestDto newMember) throws Exception;
     List<MemberResponseDto.ScoreInfo> bulkUpdateScore(List<Map<String, Object>> scoreList);
-    List<MemberResponseDto.MemberInfoWithUid> lastGameUser(Long memberId);
     List<MemberResponseDto.MemberInfoWithUid> searchMemberByNickname(String keyword);
     Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds);
 }

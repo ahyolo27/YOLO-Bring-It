@@ -142,17 +142,6 @@ public class MemberController {
         }
     }
 
-    /*@Operation(summary="최근에 같이 게임한 유저 조회", description = "최근에 같이 게임한 유저를 조회합니다.")
-    @GetMapping("/last-game-users")
-    public ResponseEntity<?> lastGameUser(@AuthenticationPrincipal Member currentMember) {
-        try {
-            List<MemberResponseDto.MemberInfoWithUid> lastGameUsers = memberService.lastGameUser(currentMember.getMemberUid());
-            return responseHandler.success(lastGameUsers);
-        } catch(Exception e) {
-            return responseHandler.fail("최근에 같이 게임한 유저를 불러오기 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }*/
-
     @Operation(summary="멤버ID에 해당하는 살아있는 멤버 조회", description = "멤버ID에 해당하는 멤버를 조회합니다.")
     @PostMapping("/active-member-info-map")
     public ResponseEntity<?> getActiveMemberInfoMap(@RequestBody List<Long> memberIds) {
