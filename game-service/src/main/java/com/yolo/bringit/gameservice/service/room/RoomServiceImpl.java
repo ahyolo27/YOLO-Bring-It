@@ -3,7 +3,6 @@ package com.yolo.bringit.gameservice.service.room;
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.domain.room.RoomMember;
-import com.yolo.bringit.gameservice.dto.ResponseDto;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.room.RoomRequestDto;
 import com.yolo.bringit.gameservice.dto.stomp.GameStartSignal;
@@ -15,12 +14,12 @@ import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -32,6 +31,7 @@ public class RoomServiceImpl implements RoomService {
 
     private final UserServiceClient userServiceClient;
     private final SimpMessagingTemplate simpMessagingTemplate;
+    private final CircuitBreakerFactory circuitBreakerFactory;
 
     @Override
     public Room matchRandom(Long userId) {
@@ -47,9 +47,11 @@ public class RoomServiceImpl implements RoomService {
                 .collect(Collectors.groupingBy(RoomMember::getRoom));
 
         /* Using a feign client */
-        ResponseDto<List<ClientResponseDto.BlockedMemberInfo>> dto = userServiceClient.getBlockedUsers();
+        CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
+        List<ClientResponseDto.BlockedMemberInfo> blockedMemberInfos = circuitBreker.run(() -> userServiceClient.getBlockedUsers().getData(),
+                throwable -> new ArrayList<>());
 
-        Set<Long> blockedIds = dto.getData().stream().map(b -> b.getMemberUid()).collect(Collectors.toSet());
+        Set<Long> blockedIds = blockedMemberInfos.stream().map(b -> b.getMemberUid()).collect(Collectors.toSet());
 
         for (Room room : joinableRooms) {
             List<RoomMember> members = roomToMembers.getOrDefault(room, List.of());
@@ -88,10 +90,6 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public Room createCustom(RoomRequestDto.CreateRoom createRoom, Long userId) {
 
-        ResponseDto<ClientResponseDto.MemberInfo> response = userServiceClient.getMember(userId);
-
-        // todo 에러가 났을 경우 처리 -> circuit breaker
-
         Room newRoom = roomRepository.save(Room.builder()
                 .isJoinable(true)
                 .managerId(userId)
@@ -110,17 +108,21 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public void inviteParticipant(Long roomId, Long senderId, Long receiverId) {
         // 수신자가 있는지 확인
-        // todo getMembers(List<Long> ids) api를 이용해 최적화 가능
-        ResponseDto<ClientResponseDto.MemberInfo> senderResponse = userServiceClient.getMember(senderId);
-        ResponseDto<ClientResponseDto.MemberInfo> receiverResponse = userServiceClient.getMember(receiverId);
+        CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
+        Map<Long, ClientResponseDto.MemberSimpleInfo> infoMap = circuitBreaker.run(() ->
+                        userServiceClient.getActiveMemberInfoMap(Arrays.asList(senderId, receiverId)).getData(),
+                        throwable -> new HashMap<>());
+
+        ClientResponseDto.MemberSimpleInfo sender = infoMap.get(senderId);
+        ClientResponseDto.MemberSimpleInfo receiver = infoMap.get(receiverId);
 
         // todo 현재 참여자가 온라인에 있는지 확인 -> websocket을 이용한 로직 구현
 
         StompDto.ParticipantNotificationDto notification = StompDto.ParticipantNotificationDto.builder()
                 .senderId(senderId)
                 .roomId(roomId)
-                .senderNickname(senderResponse.getData().getNickname())
-                .message(senderResponse.getData().getNickname() + "님이 방 초대 요청을 보냈습니다.")
+                .senderNickname(sender.getNickname())
+                .message(receiver.getNickname() + "님이 방 초대 요청을 보냈습니다.")
                 .build();
 
         simpMessagingTemplate.convertAndSend("/topic/participants/" + senderId, notification);

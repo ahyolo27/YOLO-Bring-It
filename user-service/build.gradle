@@ -94,6 +94,10 @@ dependencies {
 	// amqp
 	implementation 'org.springframework.cloud:spring-cloud-starter-bus-amqp'
 
+	// zipkin
+	implementation 'org.springframework.cloud:spring-cloud-starter-sleuth'
+	implementation 'org.springframework.cloud:spring-cloud-starter-zipkin'
+
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	annotationProcessor 'org.projectlombok:lombok'

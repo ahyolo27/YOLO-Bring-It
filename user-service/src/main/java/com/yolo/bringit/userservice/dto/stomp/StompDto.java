@@ -25,4 +25,14 @@ public class StompDto {
         private String senderNickname;
         private String message;
     }
+
+    @Builder
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public class ReadyStatusResponse {
+        private Long memberId;
+        private boolean isReady;
+    }
 }

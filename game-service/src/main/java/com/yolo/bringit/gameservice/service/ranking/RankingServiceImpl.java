@@ -7,15 +7,14 @@ import com.yolo.bringit.gameservice.dto.ranking.RankingResponseDto;
 import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -24,6 +23,7 @@ import java.util.stream.Collectors;
 public class RankingServiceImpl implements RankingService {
     private final RankingRepository rankingRepository;
     private final UserServiceClient userServiceClient;
+    private final CircuitBreakerFactory circuitBreakerFactory;
 
     @Override
     public RankingResponseDto.GameRankingPage getRankingsByGame(Long gameCode, Long userId, int page, int size) {
@@ -36,7 +36,10 @@ public class RankingServiceImpl implements RankingService {
                 .collect(Collectors.toSet());
 
         // Feign으로 유저 정보 조회
-        Map<Long, ClientResponseDto.MemberSimpleInfo> memberInfoMap = userServiceClient.getActiveMemberInfoMap(new ArrayList<>(memberIds)).getData();
+        CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
+        Map<Long, ClientResponseDto.MemberSimpleInfo> memberInfoMap = circuitBreker.run(() ->
+                        userServiceClient.getActiveMemberInfoMap(new ArrayList<>(memberIds)).getData(),
+                        throwable -> new HashMap<>());
 
         // 회원탈퇴한 유저 제외
         List<Ranking> filteredRankings = allRankings.stream()
@@ -119,7 +122,9 @@ public class RankingServiceImpl implements RankingService {
                 .toList();
 
         // 5. memberUid -> MemberSimpleInfo 매핑 요청 (닉네임, 점수 포함)
-        Map<Long, ClientResponseDto.MemberSimpleInfo> memberInfoMap = userServiceClient.getActiveMemberInfoMap(allMemberIds).getData();
+        CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
+        Map<Long, ClientResponseDto.MemberSimpleInfo> memberInfoMap = circuitBreker.run(() -> userServiceClient.getActiveMemberInfoMap(allMemberIds).getData(),
+                throwable -> new HashMap<>());
 
         // 회원탈퇴한 유저 제외
         List<Ranking> validRankings = allRankings.stream()

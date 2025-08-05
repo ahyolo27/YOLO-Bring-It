@@ -10,8 +10,7 @@ public class RoomResponseDto {
     public static class RoomInfo {
         private Long roomUid;
         private Boolean isJoinable;
-        // private String managerNickname;
-        // todo managerNickname이 필요한지 물어보기
+        private String managerNickname;
         private Integer roundNum;
         private String roomType;
     }

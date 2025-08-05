@@ -7,12 +7,11 @@ import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -20,6 +19,7 @@ import java.util.Objects;
 public class GameUserServiceImpl implements GameUserService {
     private final RoomMemberRepository roomMemberRepository;
     private final UserServiceClient userServiceClient;
+    private final CircuitBreakerFactory circuitBreakerFactory;
 
     @Override
     public List<ClientResponseDto.MemberSimpleInfo> getLastGameUsers(Long userId) {
@@ -37,8 +37,11 @@ public class GameUserServiceImpl implements GameUserService {
                         .toList();
 
                 // 2. user-service에 요청
+                CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
                 Map<Long, ClientResponseDto.MemberSimpleInfo> infoMap =
-                        userServiceClient.getActiveMemberInfoMap(new ArrayList<>(memberIds)).getData();
+                        circuitBreker.run(() ->
+                                        userServiceClient.getActiveMemberInfoMap(new ArrayList<>(memberIds)).getData(),
+                                        throwable -> new HashMap<>());
 
                 return memberIds.stream()
                         .map(infoMap::get)

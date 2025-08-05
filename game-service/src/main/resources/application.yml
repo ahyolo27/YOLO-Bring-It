@@ -10,11 +10,19 @@ spring:
     username: guest
     password: guest
 
+  # zipkin
+  zipkin:
+    base-url: http://127.0.0.1:9411
+    enabled: true
+  sleuth:
+    sampler:
+      probability: 1.0
+
   # Database
   datasource:
     url: jdbc:postgresql://localhost:5432/games
     driver-class-name: org.postgresql.Driver
-    username: postgres
+    username: admin
     password: 1234
 
   # JPA

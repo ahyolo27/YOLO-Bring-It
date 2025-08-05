@@ -15,6 +15,8 @@ import com.yolo.bringit.saga.YoloScoreChangedEvent;
 import com.yolo.bringit.userservice.domain.member.Member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     //private final MemberRepository  memberRepository;
     //private final RankingRepository rankingRepository;
     private final RoomMemberRepository roomMemberRepository;
+    private final CircuitBreakerFactory circuitBreakerFactory;
 
     @Override
     public List<InGameScoreResponseDto.FinalResult> saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
@@ -77,17 +80,15 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             }
             prevScore = totalScore;
 
-            /*Member member = memberRepository.findById(livescore.getMemberId())
-                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));*/
-
-            ResponseDto<ClientResponseDto.MemberInfo> response = userServiceClient.getMember(memberId);
-            ClientResponseDto.MemberInfo memberInfo = response.getData();
-           // todo 에러가 났을 경우 처리 -> circuit breaker
+            CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
+            ClientResponseDto.MemberInfo info = circuitBreker.run(() ->
+                            userServiceClient.getMember(memberId).getData(),
+                            throwable -> ClientResponseDto.MemberInfo.builder().build());
 
             // 결과 리스트에 추가
             result.add(InGameScoreResponseDto.FinalResult.builder()
-                    .memberId(memberInfo.getMemberUid())
-                    .nickname(memberInfo.getNickname())
+                    .memberId(info.getMemberUid())
+                    .nickname(info.getNickname())
                     .rank(currentRank)
                     .totalScore(totalScore)
                     .build());
@@ -145,13 +146,21 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         }
 
         // feign api call
-        List<ClientResponseDto.ScoreInfo> scoreInfos = userServiceClient.bulkUpdateScore(list).getData();
+        CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
+        List<ClientResponseDto.ScoreInfo> scoreInfos = circuitBreker.run(() -> userServiceClient.bulkUpdateScore(list).getData(),
+                throwable -> new ArrayList<>());
 
         if (isCurrentMemberUpdated) { // current member가 업데이트 됨
-            ClientResponseDto.ScoreInfo currentMemberScoreInfo = scoreInfos.stream().filter(i -> i.getUserId().equals(userId)).findFirst().get();
+            ClientResponseDto.ScoreInfo currentMemberScoreInfo = scoreInfos.stream()
+                    .filter(i -> i.getUserId().equals(userId)).findFirst().get();
 
             // 업적: 30회 플레이
             if (currentMemberScoreInfo.getPlayCnt() == 30) {
+
+            }
+
+            // 업적: 1등 5회
+            if (currentMemberScoreInfo.getFirstWinCnt() == 5) {
 
             }
         }
@@ -235,12 +244,6 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
         // 이벤트 발행
         eventProducer.publishYoloScoreChange(event);
-
-/*        Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
-
-        member.increaseYoloScore();
-        memberRepository.save(member);*/
     }
 
     @Override
@@ -257,11 +260,5 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
         // 이벤트 발행
         eventProducer.publishYoloScoreChange(event);
-
-        /*Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
-
-        member.decreaseYoloScore();
-        memberRepository.save(member);*/
     }
 }

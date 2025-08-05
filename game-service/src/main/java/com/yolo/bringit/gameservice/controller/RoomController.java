@@ -1,6 +1,8 @@
 package com.yolo.bringit.gameservice.controller;
 
+import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.room.Room;
+import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.room.RoomRequestDto;
 import com.yolo.bringit.gameservice.dto.room.RoomResponseDto;
 import com.yolo.bringit.gameservice.service.game.InGameRoundService;
@@ -9,9 +11,14 @@ import com.yolo.bringit.gameservice.util.ResponseHandler;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -22,27 +29,44 @@ public class RoomController {
     private final ResponseHandler responseHandler;
     private final InGameRoundService inGameRoundService;
 
+    private final UserServiceClient userServiceClient;
+    private final CircuitBreakerFactory circuitBreakerFactory;
+
     @Operation(summary="게임방을 생성/매칭 합니다", description = "게임방을 생성합니다.")
     @PostMapping
     public ResponseEntity<?> matchRoom(@RequestBody RoomRequestDto.CreateRoom createRoom,
                                        @RequestHeader("X-MEMBER-UID") Long userId) {
-        Room room = null;
+       try {
+           Room room = null;
 
-        if(createRoom.getRoomType().equals("random")) { // 랜덤한 방 생성
-            room = roomService.matchRandom(userId);
-        }
-        else { // 커스텀 방 생성
-            room = roomService.createCustom(createRoom, userId);
-        }
+           if(createRoom.getRoomType().equals("random")) { // 랜덤한 방 생성
+               room = roomService.matchRandom(userId);
+           }
+           else { // 커스텀 방 생성
+               room = roomService.createCustom(createRoom, userId);
+           }
 
-        // todo managernickname 빼도 되나 물어볼것
-        return responseHandler.success(RoomResponseDto.RoomInfo.builder()
-                .roomUid(room.getRoomUid())
-                .roomType(room.getRoomType())
-                .roundNum(room.getRoundNum())
-                .isJoinable(room.getIsJoinable())
-                //.managerNickname(room.getManager().getNickname())
-                .build());
+           if (room != null) {
+               Room currentRoom = room;
+               CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
+               ClientResponseDto.MemberInfo memberInfo = circuitBreaker.run(() -> userServiceClient.getMember(currentRoom.getManagerId()).getData(),
+                       throwable -> ClientResponseDto.MemberInfo.builder().build());
+
+               return responseHandler.success(RoomResponseDto.RoomInfo.builder()
+                       .roomUid(currentRoom.getRoomUid())
+                       .roomType(currentRoom.getRoomType())
+                       .roundNum(currentRoom.getRoundNum())
+                       .isJoinable(currentRoom.getIsJoinable())
+                       .managerNickname(memberInfo.getNickname())
+                       .build());
+           } else {
+               log.error("게임방 생성 실패");
+               return responseHandler.fail("게임방 생성 요청 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+           }
+       } catch (Exception e) {
+           log.error("게임방 생성 실패", e);
+           return responseHandler.fail("게임방 생성 요청 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+       }
     }
 
     @Operation(summary = "게임 초대 요청", description = "게임 초대 요청을 보냅니다.")
