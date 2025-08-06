@@ -31,7 +31,7 @@ public class StompDto {
     @Setter
     @NoArgsConstructor
     @AllArgsConstructor
-    public class ReadyStatusResponse {
+    public static class ReadyStatusResponse {
         private Long memberId;
         private boolean isReady;
     }
