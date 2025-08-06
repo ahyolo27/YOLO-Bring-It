@@ -38,6 +38,7 @@ import java.util.Arrays;
 public class SecurityConfig {
     /*@Value("${app.front.url}")
     private String frontUrl;*/
+    public static final String[] PUBLIC_URLS = { "/**" };
 
     private final OAuth2UserService oAuth2UserService;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
@@ -57,13 +58,15 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .httpBasic(basic->basic.disable())
                 .sessionManagement(configurer->configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                //.cors(cors->cors.configurationSource(corsConfigurationSource()))
+                .cors(cors->cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authorizeRequests->
                         authorizeRequests
                                 /*.requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/actuator/**").permitAll() // 공개 경로
                                 .requestMatchers("/users/**", "/v1/rooms/**", "/blocked-members/**")
                                 .hasAnyRole("USER", "ADMIN")*/
-                                .anyRequest().permitAll()
+                                .requestMatchers(PUBLIC_URLS).permitAll()
+                                //.requestMatchers("/ws/**", "/connect/**").authenticated()
+                                .anyRequest().authenticated()
                 )
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.disable()) // H2 Console 프레임 보호 비활성화
@@ -81,8 +84,8 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowCredentials(false);
-        configuration.setAllowedOrigins(Arrays.asList("*"));
+        configuration.setAllowCredentials(true);
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
         configuration.setAllowedMethods(Arrays.asList("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setExposedHeaders(Arrays.asList("*"));

@@ -15,11 +15,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
+
 @Component
 @Slf4j
 public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<AuthorizationHeaderFilter.Config> {
     Environment env;
     StaleTokenRepository staleTokenRepository;
+    private static final List<String> WHITE_LIST = List.of(
+            ""
+    );
 
     public AuthorizationHeaderFilter(Environment env, StaleTokenRepository staleTokenRepository) {
         super(Config.class);
@@ -35,6 +40,13 @@ public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<Auth
     public GatewayFilter apply(Config config) {
         return (exchange, chain) -> {
             ServerHttpRequest request = exchange.getRequest();
+
+            // 웹소켓 관련 경로는 Authorization 헤더 사용 불가
+            String path = request.getURI().getPath();
+            if (WHITE_LIST.stream().anyMatch(path::startsWith)) {
+                log.info("AuthorizationHeaderFilter Skipped (white list): {}", path);
+                return chain.filter(exchange);
+            }
 
             if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
                 return onError(exchange, "No authorization header", HttpStatus.UNAUTHORIZED);

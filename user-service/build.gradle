@@ -40,6 +40,7 @@ dependencies {
 
 	// spring security
 	implementation 'org.springframework.boot:spring-boot-starter-security:3.1.1'
+	implementation 'org.springframework.security:spring-security-messaging'
 
 	// oauth
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
@@ -57,6 +58,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	runtimeOnly 'com.h2database:h2:2.3.232'
 	runtimeOnly 'org.postgresql:postgresql:42.6.0'
+	implementation 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:1.9.0'
 
 	// binding
 	implementation 'javax.xml.bind:jaxb-api:2.3.1'

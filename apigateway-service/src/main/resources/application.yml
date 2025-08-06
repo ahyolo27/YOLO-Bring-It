@@ -42,6 +42,61 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-logout
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/tokens/logout
+                - Method=POST
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+                - AuthorizationHeaderFilter
+            - id: user-service-tokens
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/tokens/**
+                - Method=GET, POST
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-swagger1
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/swagger-ui/**
+                - Method=GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-swagger2
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/v3/api-docs/**
+                - Method=GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-websocket
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/connect/**
+              filters:
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+            - id: game-service-swagger1
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/games/swagger-ui/**
+                - Method=GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/games/(?<segment>.*), /$\{segment}
+            - id: game-service-swagger2
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/games/v3/api-docs/**
+                - Method=GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/games/(?<segment>.*), /$\{segment}
             - id: game-service
               uri: lb://GAME-SERVICE
               predicates:
@@ -88,6 +143,16 @@ spring:
                     preLogger: true
                     postLogger: true
                 - AuthorizationHeaderFilter
+
+springdoc:
+  swagger-ui:
+    urls[0]:
+      name: user-service
+      url: /users/v3/api-docs
+    urls[1]:
+      name: game-service
+      url: /games/v3/api-docs
+    use-root-path: true
 
 management:
   endpoints:

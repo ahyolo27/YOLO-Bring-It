@@ -3,7 +3,6 @@ package com.yolo.bringit.gameservice.controller;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.service.game.GameUserService;
 import com.yolo.bringit.gameservice.util.ResponseHandler;
-import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
