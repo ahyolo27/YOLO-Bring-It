@@ -7,7 +7,7 @@ spring:
   cloud:
     config:
       uri: http://127.0.0.1:8888
-      name:
+      name: config-service
 
 eureka:
   client:
