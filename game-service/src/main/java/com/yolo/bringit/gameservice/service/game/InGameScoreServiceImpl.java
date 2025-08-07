@@ -12,7 +12,6 @@ import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import com.yolo.bringit.gameservice.service.producer.EventProducer;
 import com.yolo.bringit.saga.YoloScoreChangedEvent;
-import com.yolo.bringit.userservice.domain.member.Member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
@@ -115,7 +114,6 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         int currentRank = 0;
 
         boolean isCurrentMemberUpdated = false;
-        Member updatedCurrentMember = null;
 
         List<Map<String, Object>> list = new ArrayList<>();
         for (int i = 0; i < scores.size(); i++) {

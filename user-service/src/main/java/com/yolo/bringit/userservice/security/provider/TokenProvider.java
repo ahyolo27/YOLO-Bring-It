@@ -133,4 +133,22 @@ public class TokenProvider {
         }
         return false;
     }
+
+    public Long getUserId(String token) {
+        Claims claims = Jwts.parser()
+                .setSigningKey(key)
+                .parseClaimsJws(token)
+                .getBody();
+
+        Object memberId = claims.get("memberUid");
+        if (memberId instanceof Integer) {
+            return ((Integer) memberId).longValue();
+        } else if (memberId instanceof Long) {
+            return (Long) memberId;
+        } else if (memberId instanceof String) {
+            return Long.parseLong((String) memberId);
+        } else {
+            throw new IllegalArgumentException("memberId claim is missing or invalid");
+        }
+    }
 }

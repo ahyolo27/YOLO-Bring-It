@@ -29,6 +29,7 @@ public class StompWebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/connect")
+
                 // websocket 프로토콜에 대한 요청에 대해서는 별도의 cors 설정 필요
                 .setAllowedOrigins("http://localhost:3000")
                 // ws://가 아닌 http:// 엔드포인트를 사용할 수 있게 해주는 sockJs 라이브러리(front)를 통한 요청을 허용

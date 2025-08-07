@@ -9,6 +9,9 @@ spring:
     port: 5672
     username: guest
     password: guest
+  mvc:
+    cors:
+      enabled: false
 
   # zipkin
   zipkin:
@@ -118,3 +121,4 @@ management:
           - beans
           - info
           - busrefresh
+
