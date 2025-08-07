@@ -24,6 +24,23 @@ public class FriendResponseDto {
         }
     }
 
+    @Getter
+    @AllArgsConstructor
+    public static class FriendInfoWithOnline {
+        private Long friendUid;
+        private Long memberId; // 상대방 ID
+        private Boolean isAccepted;
+        private boolean isOnline;
+
+        public static FriendInfoWithOnline from(Friend friend, Long currentId, Boolean isOnline) {
+            Member other = friend.getSender().getMemberUid().equals(currentId)
+                    ? friend.getReceiver()
+                    : friend.getSender();
+            return new FriendInfoWithOnline(friend.getFriendUid(), other.getMemberUid(), friend.getIsAccepted(), isOnline);
+        }
+    }
+
+
     /**
      * 닉네임 검색 결과 응답 DTO
      */

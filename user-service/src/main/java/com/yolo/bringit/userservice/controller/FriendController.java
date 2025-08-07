@@ -58,7 +58,7 @@ public class FriendController {
     @GetMapping
     public ResponseEntity<?> getFriendList(@AuthenticationPrincipal Member loginMember) {
         try {
-            List<FriendResponseDto.FriendInfo> list = friendService.getFriendList(loginMember);
+            List<FriendResponseDto.FriendInfoWithOnline> list = friendService.getFriendList(loginMember);
             return responseHandler.success(list, "친구 목록 조회 성공", HttpStatus.OK);
         } catch (Exception e) {
             log.error("친구 목록 조회 실패", e);

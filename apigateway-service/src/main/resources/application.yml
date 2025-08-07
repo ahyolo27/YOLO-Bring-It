@@ -42,6 +42,15 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-login22
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/friends/**
+                - Method=POST, GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
             - id: user-service-logout
               uri: lb://USER-SERVICE
               predicates:

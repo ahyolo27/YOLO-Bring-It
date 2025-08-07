@@ -16,7 +16,7 @@ public interface FriendService {
     void deleteFriend(Member a, Long otherId);
 
     /* 친구 목록 조회 */
-    List<FriendResponseDto.FriendInfo> getFriendList(Member member);
+    List<FriendResponseDto.FriendInfoWithOnline> getFriendList(Member member);
 
     /* 친구 추가 요청 목록 조회 */
     List<FriendResponseDto.FriendInfo> getPendingRequests(Member member);

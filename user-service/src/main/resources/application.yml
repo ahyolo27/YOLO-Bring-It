@@ -9,6 +9,9 @@ spring:
     port: 5672
     username: guest
     password: guest
+  mvc:
+    cors:
+      enabled: false
 
   # zipkin
   zipkin:
@@ -22,7 +25,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/users
     driver-class-name: org.postgresql.Driver
-    username: admin
+    username: postgres
     password: 1234
 
   jpa:
@@ -118,3 +121,4 @@ management:
           - beans
           - info
           - busrefresh
+

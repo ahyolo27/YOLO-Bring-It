@@ -1,6 +1,7 @@
 package com.yolo.bringit.userservice.websocket.handler;
 
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
+import com.yolo.bringit.userservice.service.member.OnlineMemberService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class StompHandler implements ChannelInterceptor {
     private String key;
 
     private final TokenProvider tokenProvider;
+//    private final OnlineMemberService onlineMemberService;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -44,7 +46,7 @@ public class StompHandler implements ChannelInterceptor {
                     throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
                 }
 
-                String memberId = getMemberUidFromJwt(token);
+                Long memberId = getMemberUidFromJwt(token);
 
                 // Spring Security의 Authentication 객체 생성 및 Security Context 등록
                 Authentication authentication = new UsernamePasswordAuthenticationToken(memberId, token, null);
@@ -52,6 +54,8 @@ public class StompHandler implements ChannelInterceptor {
 
                 // WebSocket 연결에서 사용자 정보 설정 (STOMP 세션에 사용자 정보 설정)
                 accessor.setUser(authentication);
+//                String sessionId = accessor.getSessionId();
+//                onlineMemberService.mapSessionToMember(sessionId, memberId);
             }
 
         }
@@ -59,11 +63,12 @@ public class StompHandler implements ChannelInterceptor {
         return message;
     }
 
-    private String getMemberUidFromJwt(String jwt) {
+    private Long getMemberUidFromJwt(String jwt) {
         try {
             Claims claims = Jwts.parser().setSigningKey(key).parseClaimsJws(jwt).getBody();
 
-            return claims.get("memberUid").toString();
+            Number memberUidNum = claims.get("memberUid", Number.class);
+            return memberUidNum.longValue();
         } catch (Exception e) {
             log.error("JWT 파싱 중 오류 발생: {}", e.getMessage());
             return null;
