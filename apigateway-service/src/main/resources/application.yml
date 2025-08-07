@@ -42,6 +42,15 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/users/(?<segment>.*), /$\{segment}
+            - id: user-service-login22
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/friends/**
+                - Method=POST, GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /$\{segment}
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
             - id: user-service-logout
               uri: lb://USER-SERVICE
               predicates:
@@ -101,6 +110,7 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/games/(?<segment>.*), /$\{segment}
+
             - id: game-service
               uri: lb://GAME-SERVICE
               predicates:
@@ -113,6 +123,29 @@ spring:
                     preLogger: true
                     postLogger: true
                 - AuthorizationHeaderFilter
+
+            - id: game-service22
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/games/rooms/**
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/games/(?<segment>.*), /$\{segment}
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
+                - AuthorizationHeaderFilter
+
+            - id: game-service-websocket
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/connect/**
+              filters:
+                - RewritePath=/games/(?<segment>.*), /$\{segment}
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+
             - id: user-service-actuator
               uri: lb://USER-SERVICE
               predicates:
@@ -137,6 +170,7 @@ spring:
                     preLogger: true
                     postLogger: true
                 - AuthorizationHeaderFilter
+
             - id: chat-service
               uri: lb://CHAT-SERVICE
               predicates:

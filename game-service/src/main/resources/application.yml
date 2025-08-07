@@ -21,6 +21,13 @@ spring:
     sampler:
       probability: 1.0
 
+  # Database
+  datasource:
+    url: jdbc:postgresql://localhost:5432/games
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: 1234
+
   # JPA
   jpa:
     hibernate:

@@ -21,6 +21,13 @@ spring:
     sampler:
       probability: 1.0
 
+  # Database
+  datasource:
+    url: jdbc:postgresql://localhost:5432/users
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: 1234
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -114,3 +121,4 @@ management:
           - beans
           - info
           - busrefresh
+
