@@ -59,6 +59,10 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/users/(?<segment>.*), /$\{segment}
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
             - id: user-service-swagger1
               uri: lb://USER-SERVICE
               predicates:

@@ -154,7 +154,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
             // 업적: 30회 플레이
             if (currentMemberScoreInfo.getPlayCnt() == 30) {
-
+                // 이벤트 발행
             }
 
             // 업적: 1등 5회
