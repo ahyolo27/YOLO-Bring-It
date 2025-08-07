@@ -58,7 +58,7 @@ public class UserEventHandler {
             log.info("{} users earned achievement.", event.getUserId());
 
             simpMessagingTemplate.convertAndSend(
-                    "/topic/local/achievement/" + event.getAchievementId() + "/get",
+                    "/topic/achievement/" + event.getAchievementId() + "/get",
                     StompDto.ReadyStatusResponse.builder()
                                     .memberId(event.getUserId())
                                     .isReady(true)

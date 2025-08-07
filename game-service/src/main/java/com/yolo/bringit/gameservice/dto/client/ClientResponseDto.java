@@ -35,6 +35,8 @@ public class ClientResponseDto {
         private Integer totalScore;
         private Integer playCnt;
         private Integer firstWinCnt;
+        private Integer secondWinCnt;
+        private Integer thirdWinCnt;
     }
 
     @Getter

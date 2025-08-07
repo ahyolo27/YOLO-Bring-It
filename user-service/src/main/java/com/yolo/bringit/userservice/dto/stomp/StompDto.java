@@ -35,4 +35,16 @@ public class StompDto {
         private Long memberId;
         private boolean isReady;
     }
+
+    @Builder
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AchievementNotificationDto {
+        private Long achievementId;
+        private String achievementName;
+        private String achievementExp;
+    }
+
 }
