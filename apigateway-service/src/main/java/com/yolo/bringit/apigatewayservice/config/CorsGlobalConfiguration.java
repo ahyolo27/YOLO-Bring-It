@@ -8,10 +8,10 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
-@Configuration
+//@Configuration
 public class CorsGlobalConfiguration {
 
-    @Bean
+    /*@Bean
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:3000"));
@@ -23,5 +23,5 @@ public class CorsGlobalConfiguration {
         source.registerCorsConfiguration("/**", config);
 
         return new CorsWebFilter(source);
-    }
+    }*/
 }
