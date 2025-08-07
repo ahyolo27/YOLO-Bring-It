@@ -5,6 +5,7 @@ import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.service.member.MemberService;
+import com.yolo.bringit.userservice.service.member.OnlineMemberService;
 import com.yolo.bringit.userservice.util.EmailUtil;
 import com.yolo.bringit.userservice.util.ResponseHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -31,6 +34,7 @@ public class MemberController {
 
     private final ResponseHandler responseHandler;
     private final EmailUtil emailUtil;
+    private final OnlineMemberService onlineMemberService;
 
     @Operation(summary = "상태 체크", description = "서버가 살아있는지 확인합니다.")
     @GetMapping("/health-check")
@@ -147,5 +151,14 @@ public class MemberController {
     public ResponseEntity<?> getActiveMemberInfoMap(@RequestBody List<Long> memberIds) {
         Map<Long, MemberResponseDto.MemberSimpleInfo> result = memberService.getActiveMemberInfoMap(memberIds);
         return responseHandler.success(result);
+    }
+
+    @GetMapping("/online-status")
+    public Map<Long, Boolean> getOnlineStatuses(@RequestParam List<Long> memberIds) {
+        return memberIds.stream()
+                .collect(Collectors.toMap(
+                        Function.identity(),
+                        onlineMemberService::isOnline
+                ));
     }
 }
