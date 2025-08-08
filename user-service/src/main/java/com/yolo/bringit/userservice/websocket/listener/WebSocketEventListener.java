@@ -74,7 +74,7 @@ public class WebSocketEventListener {
                 Long friendId = getOtherMember(friend, memberId).getMemberUid();
 
                 messagingTemplate.convertAndSend(
-                        "/topic/local/friends/online-status",
+                        "/topic/friends/online-status",
                         Map.of("memberId", memberId, "isOnline", false)
                 );
             }

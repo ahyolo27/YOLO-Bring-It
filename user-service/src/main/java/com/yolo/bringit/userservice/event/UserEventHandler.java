@@ -2,8 +2,10 @@ package com.yolo.bringit.userservice.event;
 
 import com.yolo.bringit.saga.AchievementEarnedEvent;
 import com.yolo.bringit.saga.YoloScoreChangedEvent;
+import com.yolo.bringit.userservice.domain.achievement.Achievement;
 import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.stomp.StompDto;
+import com.yolo.bringit.userservice.repository.achievement.AchievementRepository;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.service.achievement.AchievementService;
 import lombok.AllArgsConstructor;
@@ -20,6 +22,7 @@ import java.util.Optional;
 @AllArgsConstructor
 public class UserEventHandler {
     private final MemberRepository memberRepository;
+    private final AchievementRepository achievementRepository;
     private final AchievementService achievementService;
 
     private final SimpMessagingTemplate simpMessagingTemplate;
@@ -46,7 +49,7 @@ public class UserEventHandler {
         }
     }
 
-    @KafkaListener(topics = "achievement_earned", groupId = "user-service-group")
+    @KafkaListener(topics = "achievement-earned", groupId = "user-service-group")
     public void processAchievementEarned(AchievementEarnedEvent event) {
         log.info("Received AchievementEarnedEvent(achievement id : {}) for user {}.", event.getAchievementId(), event.getUserId());
 
@@ -54,14 +57,19 @@ public class UserEventHandler {
             Member member = memberRepository.findById(event.getUserId())
                     .orElseThrow(() -> new NoSuchElementException("해당 유저를 찾을 수 없습니다: " + event.getUserId()));
 
+            Achievement achievement = achievementRepository.findById(event.getAchievementId())
+                    .orElseThrow(() -> new NoSuchElementException("해당 업적을 찾을 수 없습니다: " + event.getAchievementId()));
+
             achievementService.acquireAchievements(member, event.getAchievementId());
             log.info("{} users earned achievement.", event.getUserId());
 
             simpMessagingTemplate.convertAndSend(
-                    "/topic/local/achievement/" + event.getAchievementId() + "/get",
-                    StompDto.ReadyStatusResponse.builder()
+                    "/topic/achievement/" + event.getAchievementId() + "/get",
+                    StompDto.AchievementNotificationDto.builder()
                                     .memberId(event.getUserId())
-                                    .isReady(true)
+                                    .achievementId(event.getAchievementId())
+                            .achievementName(achievement.getName())
+                            .achievementExp(achievement.getExp())
                                     .build());
         } catch (Exception e) {
             log.info("{} users failed to earn achievement.", event.getUserId());

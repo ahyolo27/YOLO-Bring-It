@@ -43,10 +43,10 @@ public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<Auth
 
             // 웹소켓 관련 경로는 Authorization 헤더 사용 불가
             String path = request.getURI().getPath();
-            if (WHITE_LIST.stream().anyMatch(path::startsWith)) {
+            /*if (WHITE_LIST.stream().anyMatch(path::startsWith)) {
                 log.info("AuthorizationHeaderFilter Skipped (white list): {}", path);
                 return chain.filter(exchange);
-            }
+            }*/
 
             if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
                 return onError(exchange, "No authorization header", HttpStatus.UNAUTHORIZED);

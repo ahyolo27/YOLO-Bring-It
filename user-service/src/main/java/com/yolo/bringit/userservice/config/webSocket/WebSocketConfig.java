@@ -2,6 +2,7 @@ package com.yolo.bringit.userservice.config.webSocket;
 
 import com.yolo.bringit.userservice.websocket.handler.StompHandler;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
@@ -13,7 +14,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final StompHandler stompHandler;
 
-    public WebSocketConfig(StompHandler stompHandler) {
+    public WebSocketConfig(@Lazy StompHandler stompHandler) {
         this.stompHandler = stompHandler;
     }
 

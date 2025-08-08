@@ -29,7 +29,7 @@ public class StompHandler implements ChannelInterceptor {
     private String key;
 
     private final TokenProvider tokenProvider;
-//    private final OnlineMemberService onlineMemberService;
+    private final OnlineMemberService onlineMemberService;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -54,8 +54,8 @@ public class StompHandler implements ChannelInterceptor {
 
                 // WebSocket 연결에서 사용자 정보 설정 (STOMP 세션에 사용자 정보 설정)
                 accessor.setUser(authentication);
-//                String sessionId = accessor.getSessionId();
-//                onlineMemberService.mapSessionToMember(sessionId, memberId);
+                String sessionId = accessor.getSessionId();
+                onlineMemberService.mapSessionToMember(sessionId, memberId);
             }
 
         }
