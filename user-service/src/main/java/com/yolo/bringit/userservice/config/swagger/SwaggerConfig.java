@@ -31,6 +31,6 @@ public class SwaggerConfig {
                         .version("v1.0"))
                 .addSecurityItem(securityRequirement)  // Security Requirement 추가
                 .schemaRequirement("BearerAuth", securityScheme)
-                .servers(List.of(new Server().url("http://localhost:8080/users")));
+                .servers(List.of(new Server().url("http://localhost:8080/api/v1/users")));
     }
 }
