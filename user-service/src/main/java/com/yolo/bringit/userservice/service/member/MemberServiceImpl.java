@@ -161,8 +161,16 @@ public class MemberServiceImpl implements MemberService {
 
         List<MemberResponseDto.ScoreInfo> result = new ArrayList<>();
         for (Map<String, Object> map : scoreList) {
-            Member member = memberRepository.findById((Long) map.get("userId"))
-                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+
+            Object raw = map.get("userId");
+            if (!(raw instanceof Number)) {
+                throw new IllegalArgumentException("userId가 숫자가 아닙니다: " + raw);
+            }
+            Long userId = ((Number) raw).longValue();
+
+            Member member = memberRepository.findById(userId)
+                    .orElseThrow(() -> new NoSuchElementException("해당 유저를 찾을 수 없습니다: " + userId));
+
 
             // 점수 증가 및 등수 count
             int finalScore = Optional.ofNullable(map.get("finalScore"))
@@ -195,10 +203,12 @@ public class MemberServiceImpl implements MemberService {
 
             result.add(MemberResponseDto.ScoreInfo.builder()
                             .rank(currentRank)
-                            .userId((Long) map.get("userId"))
+                            .userId(member.getMemberUid())
                             .totalScore(totalScore)
                             .playCnt(member.getPlayCnt())
                             .firstWinCnt(member.getFirstWinCnt())
+                            .secondWinCnt(member.getSecondWinCnt())
+                            .thirdWinCnt(member.getThirdWinCnt())
                             .nickname(member.getNickname())
                             .build());
         }

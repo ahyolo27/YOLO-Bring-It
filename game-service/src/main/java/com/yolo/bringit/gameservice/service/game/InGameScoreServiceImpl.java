@@ -140,6 +140,8 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             finalScoreMap.put("currentRank", currentRank);
             finalScoreMap.put("totalScore", totalScore);
 
+            list.add(finalScoreMap);
+
             if (score.getMemberId().equals(userId)) {
                 isCurrentMemberUpdated = true;
             }

@@ -42,6 +42,7 @@ public class StompDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class AchievementNotificationDto {
+        private Long memberId;
         private Long achievementId;
         private String achievementName;
         private String achievementExp;

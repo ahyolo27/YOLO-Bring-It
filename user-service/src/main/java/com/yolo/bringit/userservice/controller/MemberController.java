@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -136,12 +137,16 @@ public class MemberController {
     }
 
     @Operation(summary="게임 점수 벌크 업데이트", description = "게임 점수를 벌크 업데이트합니다.")
-    @PatchMapping("/bulk-update-score")
+    @PostMapping("/bulk-update-score")
     public ResponseEntity<?> bulkUpdateScore(@RequestBody List<Map<String, Object>> scoreList) {
         try {
             List<MemberResponseDto.ScoreInfo> list = memberService.bulkUpdateScore(scoreList);
             return responseHandler.success(list);
         } catch(Exception e) {
+            Throwable real = (e instanceof InvocationTargetException)
+                    ? ((InvocationTargetException)e).getTargetException()
+                    : e;
+            log.error("🔥 bulkUpdateScore 실제 에러", real);
             return responseHandler.fail("게임 점수 벌크 업데이트에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
