@@ -72,6 +72,16 @@ spring:
                   args:
                     preLogger: true
                     postLogger: true
+
+            - id: user-service-item-members
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/item-members/**
+                - Method=GET,POST,PATCH
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/users/(?<segment>.*), /${segment}
+
             - id: user-service-swagger1
               uri: lb://USER-SERVICE
               predicates:

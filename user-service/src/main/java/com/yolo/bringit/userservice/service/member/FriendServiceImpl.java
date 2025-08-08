@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -23,6 +24,7 @@ public class FriendServiceImpl implements FriendService {
     private final OnlineMemberService onlineMemberService;
 
     @Override
+    @Transactional
     public FriendResponseDto.FriendInfo sendFriendRequest(Member sender, Long receiverId) {
         Member receiver = memberRepository.findById(receiverId)
                 .orElseThrow(() -> new IllegalArgumentException("수신자 정보를 찾을 수 없습니다."));
@@ -52,6 +54,7 @@ public class FriendServiceImpl implements FriendService {
     }
 
     @Override
+    @Transactional
     public FriendResponseDto.FriendInfo acceptFriendRequest(Long senderId, Member receiver) {
         Member sender = memberRepository.findById(senderId)
                 .orElseThrow(() -> new IllegalArgumentException("보낸 사람 정보를 찾을 수 없습니다."));
@@ -71,6 +74,7 @@ public class FriendServiceImpl implements FriendService {
     }
 
     @Override
+    @Transactional
     public void deleteFriend(Member member, Long otherId) {
         Member target = memberRepository.findById(otherId)
                 .orElseThrow(() -> new IllegalArgumentException("친구 정보를 찾을 수 없습니다."));
