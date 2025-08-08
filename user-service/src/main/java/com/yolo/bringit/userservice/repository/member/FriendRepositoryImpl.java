@@ -8,6 +8,7 @@ import com.yolo.bringit.userservice.domain.member.QFriend;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
@@ -30,29 +31,31 @@ public class FriendRepositoryImpl implements FriendRepositoryCustom {
     }
 
     @Override
-    public List<Member> searchFriendsByNickname(Member memberParam, String nickname) {
-        return jpaQueryFactory
-                .select(
-                        new CaseBuilder()
-                                .when(friend.sender.eq(memberParam)).then(friend.receiver)
-                                .otherwise(friend.sender)
-                )
+    public List<Member> searchFriendsByNickname(Member me, String nickname) {
+        List<Member> asSender = jpaQueryFactory
+                .select(friend.receiver)
                 .from(friend)
                 .where(
-                        friend.isAccepted.isTrue()
-                                .and(
-                                        friend.sender.eq(memberParam)
-                                                .or(friend.receiver.eq(memberParam))
-                                )
-                                .and(
-                                        friend.sender.eq(memberParam)
-                                                .and(friend.receiver.nickname.containsIgnoreCase(nickname))
-                                                .or(
-                                                        friend.receiver.eq(memberParam)
-                                                                .and(friend.sender.nickname.containsIgnoreCase(nickname))
-                                                )
-                                )
+                        friend.isAccepted.isTrue(),
+                        friend.sender.eq(me),
+                        friend.receiver.nickname.containsIgnoreCase(nickname)
                 )
                 .fetch();
+
+        List<Member> asReceiver = jpaQueryFactory
+                .select(friend.sender)
+                .from(friend)
+                .where(
+                        friend.isAccepted.isTrue(),
+                        friend.receiver.eq(me),
+                        friend.sender.nickname.containsIgnoreCase(nickname)
+                )
+                .fetch();
+
+        List<Member> result = new ArrayList<>();
+        result.addAll(asSender);
+        result.addAll(asReceiver);
+        return result;
     }
+
 }

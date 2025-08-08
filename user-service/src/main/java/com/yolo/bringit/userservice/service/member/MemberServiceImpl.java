@@ -8,6 +8,8 @@ import com.yolo.bringit.userservice.enums.Authority;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.repository.token.VerificationTokenRepository;
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
+import com.yolo.bringit.userservice.service.achievement.AchievementService;
+import com.yolo.bringit.userservice.service.day.DayService;
 import com.yolo.bringit.userservice.service.token.RefreshTokenService;
 import com.yolo.bringit.userservice.util.EmailUtil;
 import jakarta.transaction.Transactional;
@@ -35,6 +37,8 @@ public class MemberServiceImpl implements MemberService {
 
     private final EmailUtil emailUtil;
     private final VerificationTokenRepository verificationTokenRepository;
+    private final DayService dayService;
+    private final AchievementService achievementService;
 
     @Transactional
     @Override
@@ -122,6 +126,10 @@ public class MemberServiceImpl implements MemberService {
                 .build());
 
         refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
+        dayService.checkAttendance(member);
+        achievementService.checkTotalAttendanceAchievements(member);
+        achievementService.checkConsecutiveAttendanceAchievements(member);
+
         return tokenInfo;
     }
 
