@@ -81,6 +81,17 @@ public class MemberController {
         }
     }
 
+    @Operation(summary = "전체점수", description = "전체 점수를 제공합니다")
+    @GetMapping("/rankings/total")
+    public ResponseEntity<?> getTotalRanking(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal Member loginMember) {
+
+        MemberResponseDto.GameRankingPage rankings = memberService.getTotalRankings(loginMember.getMemberUid(), page, size);
+        return responseHandler.success(rankings);
+    }
+
     @Operation(summary = "회원 정보 수정", description = "회원 정보 수정을 진행합니다.")
     @PutMapping("/{member-id}")
     public ResponseEntity<?> updateMember(@PathVariable("member-id") Long memberId,
@@ -166,4 +177,5 @@ public class MemberController {
                         onlineMemberService::isOnline
                 ));
     }
+
 }

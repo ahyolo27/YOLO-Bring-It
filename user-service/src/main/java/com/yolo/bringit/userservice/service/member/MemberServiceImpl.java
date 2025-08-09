@@ -15,6 +15,7 @@ import com.yolo.bringit.userservice.util.EmailUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.core.Authentication;
@@ -261,5 +262,55 @@ public class MemberServiceImpl implements MemberService {
                                 .isDeleted(m.getIsDeleted())
                                 .build()
                 ));
+    }
+
+    @Override
+    public MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size) {
+        // 전체 랭킹 정보 조회
+        List<Member> allMembers = memberRepository.findByIsDeletedFalseOrderByScoreDesc();
+
+        // 페이지네이션 + 랭킹 계산
+        List<MemberResponseDto.GameRanking> pageRankings = new ArrayList<>();
+
+        int rank = 1, count = 1, prevScore = -1, idx = 0, myRank = 0;
+
+        for (Member m : allMembers) {
+            int score = m.getScore();
+            if (score != prevScore) rank = count;
+
+            if (idx >= page * size && idx < (page + 1) * size) {
+                pageRankings.add(MemberResponseDto.GameRanking.builder()
+                        .place(rank)
+                        .nickname(m.getNickname())
+                        .score(score)
+                        .build());
+            }
+
+            if (m.getMemberUid().equals(userId)) {
+                myRank = rank;
+            }
+
+            prevScore = score;
+            count++;
+            idx++;
+        }
+
+        // 내 랭킹 정보 구성
+        Member me = allMembers.stream()
+                .filter(m -> m.getMemberUid().equals(userId))
+                .findFirst()
+                .orElse(null);
+
+        MemberResponseDto.GameRanking myRankDto = MemberResponseDto.GameRanking.builder()
+                .place(myRank)
+                .nickname(me != null ? me.getNickname() : null)
+                .score(me != null ? me.getScore() : 0)
+                .build();
+
+        return MemberResponseDto.GameRankingPage.builder()
+                .myRanking(myRankDto)
+                .rankings(pageRankings)
+                .hasNext((page + 1) * size < allMembers.size())
+                .build();
     }
 }

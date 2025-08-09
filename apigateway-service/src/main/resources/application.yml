@@ -170,6 +170,32 @@ spring:
                     postLogger: true
                 - AuthorizationHeaderFilter
 
+            - id: game-service4
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/api/v1/games/in-game-scores/**
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/api/v1/games/(?<segment>.*), /$\{segment}
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
+                - AuthorizationHeaderFilter
+
+            - id: game-service5
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/api/v1/games/in-game-rounds/**
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/api/v1/games/(?<segment>.*), /$\{segment}
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
+                - AuthorizationHeaderFilter
+
             - id: game-service-websocket
               uri: lb://GAME-SERVICE
               predicates:

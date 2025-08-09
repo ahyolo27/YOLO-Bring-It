@@ -2,12 +2,15 @@ package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
+import com.yolo.bringit.gameservice.domain.ranking.Ranking;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.dto.ResponseDto;
 import com.yolo.bringit.gameservice.dto.client.ClientRequestDto;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
+import com.yolo.bringit.gameservice.repository.game.GameRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
+import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import com.yolo.bringit.gameservice.service.producer.EventProducer;
@@ -32,8 +35,8 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
     private final EventProducer eventProducer;
     private final UserServiceClient userServiceClient;
-    //private final MemberRepository  memberRepository;
-    //private final RankingRepository rankingRepository;
+    private final GameRepository gameRepository;
+    private final RankingRepository rankingRepository;
     private final RoomMemberRepository roomMemberRepository;
     private final CircuitBreakerFactory circuitBreakerFactory;
 
@@ -145,6 +148,12 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             if (score.getMemberId().equals(userId)) {
                 isCurrentMemberUpdated = true;
             }
+
+            for (Map.Entry<Long, Integer> entry : score.getGameScores().entrySet()) {
+                Long gameCode = entry.getKey();
+                Integer gameScore = entry.getValue();
+                upsertRankingScore(score.getMemberId(), gameCode, gameScore);
+            }
         }
 
         // feign api call
@@ -231,6 +240,18 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
         deleteRoomScores(roomId);
         return result;
+    }
+
+    @Transactional
+    public void upsertRankingScore(Long memberId, Long gameCode, int scoreToAdd) {
+        Ranking ranking = rankingRepository
+                .findByMemberIdAndGame_GameCode(memberId, gameCode)
+                .orElseGet(() -> Ranking.create(
+                        gameRepository.getReferenceById(gameCode), memberId, 0
+                ));
+
+        ranking.addScore(scoreToAdd);
+        rankingRepository.save(ranking);
     }
 
     private List<InGameScore> getAllScoresByRoomId(Long roomId) {

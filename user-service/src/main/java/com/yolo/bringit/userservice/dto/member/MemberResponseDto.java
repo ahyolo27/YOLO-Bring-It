@@ -2,6 +2,8 @@ package com.yolo.bringit.userservice.dto.member;
 
 import lombok.*;
 
+import java.util.List;
+
 public class MemberResponseDto {
     @Builder
     @Getter
@@ -61,5 +63,25 @@ public class MemberResponseDto {
         private String intro;
         private Integer score;
         private boolean isDeleted;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class GameRanking {
+        private int place;
+        private String nickname;
+        private int score;
+    }
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class GameRankingPage {
+        private GameRanking myRanking;
+        private List<GameRanking> rankings;
+        private boolean hasNext;
     }
 }
