@@ -34,6 +34,16 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/api/v1/users/(?<segment>.*), /$\{segment}
+
+            - id: user-service-controller
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/api/v1/users/users/**
+                - Method=POST, PUT, PATCH, GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/api/v1/users/(?<segment>.*), /$\{segment}
+
             - id: user-service-login
               uri: lb://USER-SERVICE
               predicates:
@@ -138,6 +148,19 @@ spring:
               uri: lb://GAME-SERVICE
               predicates:
                 - Path=/api/v1/games/rooms/**
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/api/v1/games/(?<segment>.*), /$\{segment}
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
+                - AuthorizationHeaderFilter
+
+            - id: game-service3
+              uri: lb://GAME-SERVICE
+              predicates:
+                - Path=/api/v1/games/users/**
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/api/v1/games/(?<segment>.*), /$\{segment}

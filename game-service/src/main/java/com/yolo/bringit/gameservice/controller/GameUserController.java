@@ -22,7 +22,7 @@ public class GameUserController {
 
     @Operation(summary="최근에 같이 게임한 유저 조회", description = "최근에 같이 게임한 유저를 조회합니다.")
     @GetMapping("/{user-id}/last-game-users")
-    public ResponseEntity<?> getLastGameUsers(@PathVariable Long userId) {
+    public ResponseEntity<?> getLastGameUsers(@PathVariable("user-id") Long userId) {
         try {
             List<ClientResponseDto.MemberSimpleInfo> lastGameUsers = gameUserService.getLastGameUsers(userId);
             return responseHandler.success(lastGameUsers);
