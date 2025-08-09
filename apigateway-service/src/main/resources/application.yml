@@ -194,7 +194,6 @@ spring:
                   args:
                     preLogger: true
                     postLogger: true
-                - AuthorizationHeaderFilter
 
             - id: game-service-websocket
               uri: lb://GAME-SERVICE
