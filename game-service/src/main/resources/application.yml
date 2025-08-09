@@ -25,7 +25,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/games
     driver-class-name: org.postgresql.Driver
-    username: admin
+    username: postgres
     password: 1234
 
   # JPA
@@ -76,7 +76,7 @@ springdoc:
     display-request-duration: true
 
 swagger:
-  server-url: https://localhost:8443/games
+  server-url: https://localhost:8080/games
 
 management:
   endpoints:
