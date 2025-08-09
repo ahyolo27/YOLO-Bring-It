@@ -111,6 +111,9 @@ springdoc:
     enabled: true
     display-request-duration: true
 
+swagger:
+  server-url: http://localhost:8080/api/v1/users
+
 management:
   endpoints:
     web:
