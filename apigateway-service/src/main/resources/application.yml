@@ -94,6 +94,7 @@ spring:
                 - Path=/connect/**
               filters:
                 - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
             - id: game-service-swagger1
               uri: lb://GAME-SERVICE
               predicates:
@@ -102,6 +103,7 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/games/(?<segment>.*), /$\{segment}
+
             - id: game-service-swagger2
               uri: lb://GAME-SERVICE
               predicates:
@@ -110,6 +112,10 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/games/(?<segment>.*), /$\{segment}
+                - name: LoggingFilter
+                  args:
+                    preLogger: true
+                    postLogger: true
 
             - id: game-service
               uri: lb://GAME-SERVICE
@@ -123,7 +129,6 @@ spring:
                     preLogger: true
                     postLogger: true
                 - AuthorizationHeaderFilter
-
             - id: game-service22
               uri: lb://GAME-SERVICE
               predicates:
@@ -158,6 +163,7 @@ spring:
                   args:
                     preLogger: true
                     postLogger: true
+
             - id: user-service
               uri: lb://USER-SERVICE
               predicates:

@@ -112,7 +112,7 @@ springdoc:
     display-request-duration: true
 
 swagger:
-  server-url: https://localhost:8080/users
+  server-url: https://localhost:8443/users
 
 management:
   endpoints:

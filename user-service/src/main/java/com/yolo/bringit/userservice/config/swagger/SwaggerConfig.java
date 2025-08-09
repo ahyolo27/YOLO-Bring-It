@@ -30,8 +30,8 @@ public class SwaggerConfig {
         SecurityRequirement securityRequirement = new SecurityRequirement().addList("BearerAuth");
 
         return new OpenAPI()
-                .info(new Info().title("Todolist API")
-                        .description("Todolist Application API Documentation")
+                .info(new Info().title("User Service API")
+                        .description("User Service API Documentation")
                         .version("v1.0"))
                 .addSecurityItem(securityRequirement)  // Security Requirement 추가
                 .schemaRequirement("BearerAuth", securityScheme)
