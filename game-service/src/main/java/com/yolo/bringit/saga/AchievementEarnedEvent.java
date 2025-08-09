@@ -9,5 +9,5 @@ import lombok.*;
 @AllArgsConstructor
 public class AchievementEarnedEvent {
     private Long userId;
-    private String achievementName;
+    private Long achievementId;
 }

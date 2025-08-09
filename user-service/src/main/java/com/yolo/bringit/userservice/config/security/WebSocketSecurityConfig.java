@@ -12,7 +12,7 @@ public class WebSocketSecurityConfig extends AbstractSecurityWebSocketMessageBro
     //@Override
     //protected void configureInbound(MessageSecurityMetadataSourceRegistry messages) {
     //    messages
-    //            .nullDestMatcher().permitAll()
+    //            .nullDestMatcher().permitAllF()
     //            .simpDestMatchers("/app/auth").authenticated()
     //            .simpSubscribeDestMatchers("/topic/**", "/**/queue/**").authenticated()
     //            .simpDestMatchers("/connect/**").authenticated()

@@ -33,7 +33,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/connect")
+        registry.addEndpoint("/ws-user")
                 // websocket 프로토콜에 대한 요청에 대해서는 별도의 cors 설정 필요
                 .setAllowedOrigins("http://localhost:3000")
                 //.setAllowedOrigins("*")

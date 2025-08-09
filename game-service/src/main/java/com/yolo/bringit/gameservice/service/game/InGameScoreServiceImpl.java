@@ -11,6 +11,7 @@ import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import com.yolo.bringit.gameservice.service.producer.EventProducer;
+import com.yolo.bringit.saga.AchievementEarnedEvent;
 import com.yolo.bringit.saga.YoloScoreChangedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -129,6 +130,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             int finalXp = getXpByRank(currentRank);
             int finalCoin = getCoinByRank(currentRank);
 
+
             HashMap<String, Object> finalScoreMap = new HashMap<>();
 
             finalScoreMap.put("userId", score.getMemberId());
@@ -137,6 +139,8 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             finalScoreMap.put("finalCoin", finalCoin);
             finalScoreMap.put("currentRank", currentRank);
             finalScoreMap.put("totalScore", totalScore);
+
+            list.add(finalScoreMap);
 
             if (score.getMemberId().equals(userId)) {
                 isCurrentMemberUpdated = true;
@@ -152,15 +156,70 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             ClientResponseDto.ScoreInfo currentMemberScoreInfo = scoreInfos.stream()
                     .filter(i -> i.getUserId().equals(userId)).findFirst().get();
 
-            // 업적: 30회 플레이
-            if (currentMemberScoreInfo.getPlayCnt() == 30) {
-                // 이벤트 발행
+            // 업적: 10회 플레이
+            if (currentMemberScoreInfo.getPlayCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                                .userId(userId)
+                                .achievementId(1L)
+                        .build());
             }
 
-            // 업적: 1등 5회
-            if (currentMemberScoreInfo.getFirstWinCnt() == 5) {
-
+            // 업적: 100회 플레이
+            if (currentMemberScoreInfo.getPlayCnt() == 100) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(2L)
+                        .build());
             }
+
+            // 업적: 1등 10회
+            if (currentMemberScoreInfo.getFirstWinCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(3L)
+                        .build());
+            }
+
+            // 업적: 1등 50회
+            if (currentMemberScoreInfo.getFirstWinCnt() == 50) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(4L)
+                        .build());
+            }
+
+            // 업적: 2등 10회
+            if (currentMemberScoreInfo.getSecondWinCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(5L)
+                        .build());
+            }
+
+            // 업적: 2등 50회
+            if (currentMemberScoreInfo.getSecondWinCnt() == 50) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(6L)
+                        .build());
+            }
+
+            // 업적: 3등 10회
+            if (currentMemberScoreInfo.getThirdWinCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(7L)
+                        .build());
+            }
+
+            // 업적: 3등 50회
+            if (currentMemberScoreInfo.getThirdWinCnt() == 50) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(8L)
+                        .build());
+            }
+
         }
 
         List<InGameScoreResponseDto.FinalResult> result = scoreInfos.stream().map(s -> InGameScoreResponseDto.FinalResult.builder()

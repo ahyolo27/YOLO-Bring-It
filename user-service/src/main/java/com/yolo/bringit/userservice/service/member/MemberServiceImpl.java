@@ -8,6 +8,8 @@ import com.yolo.bringit.userservice.enums.Authority;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.repository.token.VerificationTokenRepository;
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
+import com.yolo.bringit.userservice.service.achievement.AchievementService;
+import com.yolo.bringit.userservice.service.day.DayService;
 import com.yolo.bringit.userservice.service.token.RefreshTokenService;
 import com.yolo.bringit.userservice.util.EmailUtil;
 import jakarta.transaction.Transactional;
@@ -35,6 +37,8 @@ public class MemberServiceImpl implements MemberService {
 
     private final EmailUtil emailUtil;
     private final VerificationTokenRepository verificationTokenRepository;
+    private final DayService dayService;
+    private final AchievementService achievementService;
 
     @Transactional
     @Override
@@ -122,6 +126,10 @@ public class MemberServiceImpl implements MemberService {
                 .build());
 
         refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
+        dayService.checkAttendance(member);
+        achievementService.checkTotalAttendanceAchievements(member);
+        achievementService.checkConsecutiveAttendanceAchievements(member);
+
         return tokenInfo;
     }
 
@@ -161,8 +169,16 @@ public class MemberServiceImpl implements MemberService {
 
         List<MemberResponseDto.ScoreInfo> result = new ArrayList<>();
         for (Map<String, Object> map : scoreList) {
-            Member member = memberRepository.findById((Long) map.get("userId"))
-                    .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+
+            Object raw = map.get("userId");
+            if (!(raw instanceof Number)) {
+                throw new IllegalArgumentException("userId가 숫자가 아닙니다: " + raw);
+            }
+            Long userId = ((Number) raw).longValue();
+
+            Member member = memberRepository.findById(userId)
+                    .orElseThrow(() -> new NoSuchElementException("해당 유저를 찾을 수 없습니다: " + userId));
+
 
             // 점수 증가 및 등수 count
             int finalScore = Optional.ofNullable(map.get("finalScore"))
@@ -195,10 +211,12 @@ public class MemberServiceImpl implements MemberService {
 
             result.add(MemberResponseDto.ScoreInfo.builder()
                             .rank(currentRank)
-                            .userId((Long) map.get("userId"))
+                            .userId(member.getMemberUid())
                             .totalScore(totalScore)
                             .playCnt(member.getPlayCnt())
                             .firstWinCnt(member.getFirstWinCnt())
+                            .secondWinCnt(member.getSecondWinCnt())
+                            .thirdWinCnt(member.getThirdWinCnt())
                             .nickname(member.getNickname())
                             .build());
         }
