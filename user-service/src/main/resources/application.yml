@@ -25,7 +25,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/users
     driver-class-name: org.postgresql.Driver
-    username: admin
+    username: postgres
     password: 1234
 
   jpa:
