@@ -14,6 +14,15 @@ public class MemberResponseDto {
         private String email;
         private String nickname;
         private String intro;
+        private Integer xp;
+        private Integer coin;
+        private Integer usedCoin;
+        private Integer yoloScore;
+        private Integer score;
+        private Integer firstWinCnt;
+        private Integer secondWinCnt;
+        private Integer thirdWinCnt;
+        private Integer playCnt;
     }
 
     @Data

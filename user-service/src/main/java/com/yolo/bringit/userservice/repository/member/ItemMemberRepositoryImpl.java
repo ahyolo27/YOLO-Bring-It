@@ -7,13 +7,16 @@ import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.domain.member.QMember;
 import jakarta.persistence.EntityManager;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static com.yolo.bringit.userservice.domain.file.QYoloFile.*;
 import static com.yolo.bringit.userservice.domain.item.QItem.*;
 import static com.yolo.bringit.userservice.domain.item.QItemCategory.*;
 import static com.yolo.bringit.userservice.domain.item.QItemFile.*;
 import static com.yolo.bringit.userservice.domain.member.QItemMember.*;
+import static com.yolo.bringit.userservice.domain.member.QMember.member;
 
 public class ItemMemberRepositoryImpl implements ItemMemberRepositoryCustom {
     private final JPAQueryFactory queryFactory;
@@ -36,6 +39,22 @@ public class ItemMemberRepositoryImpl implements ItemMemberRepositoryCustom {
                         itemCategoryCodeEq(categoryCode)
                 )
                 .fetch();
+    }
+
+    @Override
+    public Set<Long> findOwnedItemIdsByMemberAndCategory(Long memberId, String categoryCode) {
+        List<Long> ids = queryFactory
+                .select(item.itemUid)
+                .from(itemMember)
+                .join(itemMember.item, item)
+                .join(item.itemCategory, itemCategory)
+                .join(itemMember.member, member)
+                .where(
+                        member.memberUid.eq(memberId),
+                        itemCategory.categoryCode.eq(categoryCode)
+                )
+                .fetch();
+        return new HashSet<>(ids);
     }
 
     private BooleanExpression itemCategoryCodeEq(String code) {
