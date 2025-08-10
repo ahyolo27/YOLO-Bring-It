@@ -44,14 +44,15 @@ public class ItemMemberServiceImpl implements ItemMemberService {
         // 3. 아이템 구매
         member.subtractCoin(cost);
         member.addUsedCoin(cost);
+        Member updatedMember = memberRepository.save(member);
         ItemMember createdItemMember = itemMemberRepository.save(ItemMember.builder()
                 .item(item)
-                .member(member)
+                .member(updatedMember)
                 .build());
 
-        achievementService.checkGoldUsageAchievements(member);
+        achievementService.checkGoldUsageAchievements(updatedMember);
 
-        achievementService.checkItemCollectionAchievements(member, item);
+        achievementService.checkItemCollectionAchievements(updatedMember, item);
 
         return createdItemMember;
 

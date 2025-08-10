@@ -73,6 +73,15 @@ public class MemberController {
                     .name(member.getName())
                     .nickname(member.getNickname())
                     .intro(member.getIntro())
+                    .xp(member.getXp())
+                    .coin(member.getCoin())
+                    .usedCoin(member.getUsedCoin())
+                    .yoloScore(member.getYoloScore())
+                    .score(member.getScore())
+                    .firstWinCnt(member.getFirstWinCnt())
+                    .secondWinCnt(member.getSecondWinCnt())
+                    .thirdWinCnt(member.getThirdWinCnt())
+                    .playCnt(member.getPlayCnt())
                     .build());
 
         } catch (Exception e) {
