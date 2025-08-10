@@ -232,13 +232,24 @@ spring:
             - id: chat-service
               uri: lb://CHAT-SERVICE
               predicates:
-                - Path=/api/v1/chats/**
+                - Path=/api/v1/chats/chats/**
               filters:
                 - name: LoggingFilter
                   args:
                     preLogger: true
                     postLogger: true
                 - AuthorizationHeaderFilter
+                - RewritePath=/api/v1/chats/(?<segment>.*), /$\{segment}
+            - id: chat-service-websocket
+              uri: lb:ws://CHAT-SERVICE
+              predicates:
+                - Path=/ws-chat/**
+              filters:
+                - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+app:
+  front:
+    url: http://localhost:63342
 
 springdoc:
   swagger-ui:
