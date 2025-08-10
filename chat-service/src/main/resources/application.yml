@@ -5,9 +5,39 @@ spring:
   application:
     name: chat-service
 
+  # Database
+  datasource:
+    url: jdbc:postgresql://localhost:5432/chats
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: 1234
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+# rabbitMQ
+rabbitmq:
+  host: localhost
+  port: 5672
+  username: guest
+  password: guest
+
+app:
+  front:
+    url: http://localhost:63342
+  jwt:
+    secret: jA+YxXxRUvN+uE0V3zYmWg4kaSFO5XT+ANeOE93Eeb7Inw9BQ4QLQZgqZjC/qEygdz9WejAjNs80zyPvjh+7tA==
+
+springdoc:
+  swagger-ui:
+    enabled: true
+    display-request-duration: true
+
 eureka:
   instance:
     instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+    prefer-ip-address: true
   client:
     register-with-eureka: true
     fetch-registry: true
