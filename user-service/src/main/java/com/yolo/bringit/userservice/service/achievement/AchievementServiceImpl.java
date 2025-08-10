@@ -119,7 +119,7 @@ public class AchievementServiceImpl implements AchievementService {
     @Override
     public void checkItemCollectionAchievements(Member member, Item item) {
         String categoryCode = item.getItemCategory().getCategoryCode();
-        List<ItemMember> items = itemMemberRepository.findAllByMemberAndItem_ItemCategory_CategoryCode(member, categoryCode);
+        List<ItemMember> items = itemMemberRepository.findAllByMemberAndItemCategoryCode(member, categoryCode);
 
         Long achievementId = null;
 

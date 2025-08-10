@@ -59,7 +59,7 @@ public class ItemMemberServiceImpl implements ItemMemberService {
 
     @Override
     public List<ItemMember> getItemsByCategory(String categoryCode, Member member) {
-        return itemMemberRepository.findAllByMemberAndItem_ItemCategory_CategoryCode(member, categoryCode);
+        return itemMemberRepository.findAllByMemberAndItemCategoryCode(member, categoryCode);
     }
 
     @Override
