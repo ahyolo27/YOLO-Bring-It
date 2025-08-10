@@ -91,6 +91,7 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/api/v1/users/(?<segment>.*), /${segment}
+                - AuthorizationHeaderFilter
 
             - id: user-service-swagger1
               uri: lb://USER-SERVICE

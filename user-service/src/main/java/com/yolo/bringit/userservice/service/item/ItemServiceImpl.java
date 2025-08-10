@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -59,7 +60,7 @@ public class ItemServiceImpl implements ItemService {
                 throw new IllegalArgumentException("유효하지 않은 아이템입니다: ");
         }
 
-        return itemRepository.findByItemCategory_CategoryCode(itemcategory)
+        return itemRepository.findByItemCategoryCode(itemcategory)
                 .stream()
                 .map(item -> ItemResponseDto.ItemInfo.builder()
                         .itemUid(item.getItemUid())
@@ -67,6 +68,26 @@ public class ItemServiceImpl implements ItemService {
                         .cost(item.getCost())
                         .categoryCode(item.getItemCategory().getCategoryCode())
                         .categoryName(item.getItemCategory().getName())
+                        .img1(
+                                item.getItemFiles().stream()
+                                        .map(f -> f.getYoloFile())
+                                        .filter(Objects::nonNull)
+                                        .filter(yf -> !yf.getExt().equals("glb"))
+                                        .map(yf -> yf.getPath())
+                                        .filter(Objects::nonNull)
+                                        .findFirst()
+                                        .orElse(null)
+                        )
+                        .img2(
+                                item.getItemFiles().stream()
+                                        .map(f -> f.getYoloFile())
+                                        .filter(Objects::nonNull)
+                                        .filter(yf -> yf.getExt().equals("glb"))
+                                        .map(yf -> yf.getPath())
+                                        .filter(Objects::nonNull)
+                                        .findFirst()
+                                        .orElse(null)
+                        )
                         .build()
                 )
                 .collect(Collectors.toList());
