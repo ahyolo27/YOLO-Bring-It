@@ -69,6 +69,12 @@ eureka:
     service-url:
       defaultZone: http://127.0.0.1:8761/eureka
 
+#livekit
+livekit:
+  api:
+    key: ${LIVEKIT_API_KEY}
+    secret: ${LIVEKIT_API_SECRET}
+
 # swagger
 springdoc:
   swagger-ui:
