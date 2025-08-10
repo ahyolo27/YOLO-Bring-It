@@ -250,7 +250,7 @@ spring:
 
 app:
   front:
-    url: http://localhost:63342
+    url: https://i13c207.p.ssafy.io,https://www.i13c207.p.ssafy.io,http://localhost:3000
 
 springdoc:
   swagger-ui:
