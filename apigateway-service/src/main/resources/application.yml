@@ -229,6 +229,22 @@ spring:
                     postLogger: true
                 - AuthorizationHeaderFilter
 
+            - id: chat-service-swagger1
+              uri: lb://CHAT-SERVICE
+              predicates:
+                - Path=/api/v1/chats/swagger-ui/**
+                - Method=GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/api/v1/chats/(?<segment>.*), /$\{segment}
+            - id: chat-service-swagger2
+              uri: lb://CHAT-SERVICE
+              predicates:
+                - Path=/api/v1/chats/v3/api-docs/**
+                - Method=GET
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RewritePath=/api/v1/chats/(?<segment>.*), /$\{segment}
             - id: chat-service
               uri: lb://CHAT-SERVICE
               predicates:
@@ -259,6 +275,9 @@ springdoc:
     urls[1]:
       name: game-service
       url: /api/v1/games/v3/api-docs
+    urls[2]:
+      name: chat-service
+      url: /api/v1/chats/v3/api-docs
     use-root-path: true
 
 management:
