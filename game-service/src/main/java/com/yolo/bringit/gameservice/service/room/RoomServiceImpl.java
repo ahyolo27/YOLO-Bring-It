@@ -100,6 +100,7 @@ public class RoomServiceImpl implements RoomService {
         RoomMember newRoomMember = RoomMember.builder()
                 .room(newRoom)
                 .userId(userId)
+                .isReady(false)
                 .build();
         roomMemberRepository.save(newRoomMember);
         return newRoom;

@@ -110,7 +110,7 @@ spring:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/api/v1/users/(?<segment>.*), /$\{segment}
             - id: user-service-websocket
-              uri: lb://USER-SERVICE
+              uri: lb:ws://USER-SERVICE
               predicates:
                 - Path=/ws-user/**
               filters:
@@ -197,7 +197,7 @@ spring:
                     postLogger: true
 
             - id: game-service-websocket
-              uri: lb://GAME-SERVICE
+              uri: lb:ws://GAME-SERVICE
               predicates:
                 - Path=/ws-game/**
               filters:
