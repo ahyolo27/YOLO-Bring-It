@@ -23,6 +23,7 @@ public class MemberResponseDto {
         private Integer secondWinCnt;
         private Integer thirdWinCnt;
         private Integer playCnt;
+        private String charpath;
     }
 
     @Data

@@ -65,4 +65,19 @@ public class ItemMemberRepositoryImpl implements ItemMemberRepositoryCustom {
         return (m == null) ? null : itemMember.member.eq(m);
     }
 
+    @Override
+    public String findEquippedCharacterItemPaths(Long memberId) {
+        return queryFactory
+                .select(yoloFile.path)
+                .from(itemMember)
+                .join(itemMember.item, item)
+                .join(itemFile).on(itemFile.item.eq(item))
+                .join(yoloFile).on(yoloFile.eq(itemFile.yoloFile))
+                .where(
+                        itemMember.member.memberUid.eq(memberId),
+                        itemMember.isEquipped.isTrue(),
+                        item.itemCategory.categoryCode.eq("CHA")
+                )
+                .fetchOne();
+    }
 }

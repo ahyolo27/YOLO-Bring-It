@@ -5,6 +5,7 @@ import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.dto.token.TokenResponseDto;
 import com.yolo.bringit.userservice.enums.Authority;
+import com.yolo.bringit.userservice.repository.member.ItemMemberRepository;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.repository.token.VerificationTokenRepository;
 import com.yolo.bringit.userservice.security.provider.TokenProvider;
@@ -40,6 +41,7 @@ public class MemberServiceImpl implements MemberService {
     private final VerificationTokenRepository verificationTokenRepository;
     private final DayService dayService;
     private final AchievementService achievementService;
+    private final ItemMemberRepository itemMemberRepository;
 
     @Transactional
     @Override
@@ -321,5 +323,9 @@ public class MemberServiceImpl implements MemberService {
                 .rankings(pageRankings)
                 .hasNext((page + 1) * size < allMembers.size())
                 .build();
+    }
+
+    public String getEquippedCharacterPaths(Long memberId) {
+        return itemMemberRepository.findEquippedCharacterItemPaths(memberId);
     }
 }

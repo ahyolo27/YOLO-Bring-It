@@ -22,4 +22,5 @@ public interface MemberService {
     List<MemberResponseDto.MemberInfoWithUid> searchMemberByNickname(String keyword);
     Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds);
     MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size);
+    String getEquippedCharacterPaths(Long memberId);
 }
