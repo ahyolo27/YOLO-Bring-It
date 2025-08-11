@@ -12,7 +12,8 @@ public class ItemMemberResponseDto {
         private String itemName;
         private String categoryCode;
         private Boolean isEquipped;
-        // private String imageUrl;
+        private String img1;
+        private String img2;
     }
 
     @Getter

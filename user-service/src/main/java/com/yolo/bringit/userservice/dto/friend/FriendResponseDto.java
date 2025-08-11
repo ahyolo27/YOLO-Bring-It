@@ -12,17 +12,35 @@ public class FriendResponseDto {
     @Getter
     @AllArgsConstructor
     public static class FriendInfo {
-        private Long friendUid;
         private Long memberId; // 상대방 ID
         private Boolean isAccepted;
+        private Integer xp;
+        private String nickname;
 
         public static FriendInfo from(Friend friend, Long currentId) {
             Member other = friend.getSender().getMemberUid().equals(currentId)
                     ? friend.getReceiver()
                     : friend.getSender();
-            return new FriendInfo(friend.getFriendUid(), other.getMemberUid(), friend.getIsAccepted());
+            return new FriendInfo(other.getMemberUid(), friend.getIsAccepted(), other.getXp(), other.getNickname());
         }
     }
+
+    @Getter
+    @AllArgsConstructor
+    public static class FriendInfoWithOnline {
+        private Long friendUid;
+        private Long memberId; // 상대방 ID
+        private Boolean isAccepted;
+        private boolean isOnline;
+
+        public static FriendInfoWithOnline from(Friend friend, Long currentId, Boolean isOnline) {
+            Member other = friend.getSender().getMemberUid().equals(currentId)
+                    ? friend.getReceiver()
+                    : friend.getSender();
+            return new FriendInfoWithOnline(friend.getFriendUid(), other.getMemberUid(), friend.getIsAccepted(), isOnline);
+        }
+    }
+
 
     /**
      * 닉네임 검색 결과 응답 DTO

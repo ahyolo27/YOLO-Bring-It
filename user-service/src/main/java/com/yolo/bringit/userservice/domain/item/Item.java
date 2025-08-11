@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Comment;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
 @Entity
 @Table(name="item")
@@ -27,6 +30,9 @@ public class Item {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "itemCategoryId")
     private ItemCategory itemCategory;
+
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ItemFile> itemFiles = new ArrayList<>();
 
     @Builder
     public Item(Long itemUid, String name, Integer cost, ItemCategory itemCategory) {

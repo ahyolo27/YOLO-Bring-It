@@ -38,6 +38,7 @@ import java.util.Arrays;
 public class SecurityConfig {
     /*@Value("${app.front.url}")
     private String frontUrl;*/
+    public static final String[] PUBLIC_URLS = { "/**" };
 
     private final OAuth2UserService oAuth2UserService;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
@@ -63,7 +64,9 @@ public class SecurityConfig {
                                 /*.requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/**", "/h2-console/**", "/health-check", "/tokens/**", "/actuator/**").permitAll() // 공개 경로
                                 .requestMatchers("/users/**", "/v1/rooms/**", "/blocked-members/**")
                                 .hasAnyRole("USER", "ADMIN")*/
-                                .anyRequest().permitAll()
+                                .requestMatchers(PUBLIC_URLS).permitAll()
+                                //.requestMatchers("/ws/**", "/connect/**").authenticated()
+                                .anyRequest().authenticated()
                 )
                 .headers(headers -> headers
                         .frameOptions(frameOptions -> frameOptions.disable()) // H2 Console 프레임 보호 비활성화

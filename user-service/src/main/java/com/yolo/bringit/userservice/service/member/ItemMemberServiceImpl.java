@@ -6,12 +6,15 @@ import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.itemMember.ItemMemberRequestDto;
 import com.yolo.bringit.userservice.repository.item.ItemRepository;
 import com.yolo.bringit.userservice.repository.member.ItemMemberRepository;
+import com.yolo.bringit.userservice.repository.member.MemberRepository;
+import com.yolo.bringit.userservice.service.achievement.AchievementService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @Slf4j
@@ -20,10 +23,15 @@ import java.util.Optional;
 public class ItemMemberServiceImpl implements ItemMemberService {
     private final ItemRepository itemRepository;
     private final ItemMemberRepository itemMemberRepository;
+    private final AchievementService achievementService;
+    private final MemberRepository memberRepository;
 
     @Override
     @Transactional
-    public ItemMember purchaseItem(ItemMemberRequestDto.PurchaseItem purchaseItem, Member member) {
+    public ItemMember purchaseItem(ItemMemberRequestDto.PurchaseItem purchaseItem, Member loginMember) {
+        Member member = memberRepository.findById(loginMember.getMemberUid())
+                .orElseThrow(() -> new NoSuchElementException("해당 유저를 찾을 수 없습니다"));
+
         // 1. 해당 아이템이 존재하나 확인
         Item item = itemRepository.findById(purchaseItem.getItemId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 아이템입니다."));
@@ -36,17 +44,23 @@ public class ItemMemberServiceImpl implements ItemMemberService {
         // 3. 아이템 구매
         member.subtractCoin(cost);
         member.addUsedCoin(cost);
+        Member updatedMember = memberRepository.save(member);
         ItemMember createdItemMember = itemMemberRepository.save(ItemMember.builder()
                 .item(item)
-                .member(member)
+                .member(updatedMember)
                 .build());
 
-        return null;
+        achievementService.checkGoldUsageAchievements(updatedMember);
+
+        achievementService.checkItemCollectionAchievements(updatedMember, item);
+
+        return createdItemMember;
+
     }
 
     @Override
     public List<ItemMember> getItemsByCategory(String categoryCode, Member member) {
-        return itemMemberRepository.findAllByMemberAndItem_ItemCategory_CategoryCode(member, categoryCode);
+        return itemMemberRepository.findAllByMemberAndItemCategoryCode(member, categoryCode);
     }
 
     @Override

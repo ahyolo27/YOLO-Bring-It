@@ -5,6 +5,7 @@ import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.service.member.MemberService;
+import com.yolo.bringit.userservice.service.member.OnlineMemberService;
 import com.yolo.bringit.userservice.util.EmailUtil;
 import com.yolo.bringit.userservice.util.ResponseHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,9 +18,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -31,6 +35,7 @@ public class MemberController {
 
     private final ResponseHandler responseHandler;
     private final EmailUtil emailUtil;
+    private final OnlineMemberService onlineMemberService;
 
     @Operation(summary = "상태 체크", description = "서버가 살아있는지 확인합니다.")
     @GetMapping("/health-check")
@@ -68,12 +73,32 @@ public class MemberController {
                     .name(member.getName())
                     .nickname(member.getNickname())
                     .intro(member.getIntro())
+                    .xp(member.getXp())
+                    .coin(member.getCoin())
+                    .usedCoin(member.getUsedCoin())
+                    .yoloScore(member.getYoloScore())
+                    .score(member.getScore())
+                    .firstWinCnt(member.getFirstWinCnt())
+                    .secondWinCnt(member.getSecondWinCnt())
+                    .thirdWinCnt(member.getThirdWinCnt())
+                    .playCnt(member.getPlayCnt())
                     .build());
 
         } catch (Exception e) {
             log.error("회원 단일 조회 중 예외 발생", e);
             return responseHandler.fail("회원 단일 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @Operation(summary = "전체점수", description = "전체 점수를 제공합니다")
+    @GetMapping("/rankings/total")
+    public ResponseEntity<?> getTotalRanking(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal Member loginMember) {
+
+        MemberResponseDto.GameRankingPage rankings = memberService.getTotalRankings(loginMember.getMemberUid(), page, size);
+        return responseHandler.success(rankings);
     }
 
     @Operation(summary = "회원 정보 수정", description = "회원 정보 수정을 진행합니다.")
@@ -132,12 +157,16 @@ public class MemberController {
     }
 
     @Operation(summary="게임 점수 벌크 업데이트", description = "게임 점수를 벌크 업데이트합니다.")
-    @PatchMapping("/bulk-update-score")
+    @PostMapping("/bulk-update-score")
     public ResponseEntity<?> bulkUpdateScore(@RequestBody List<Map<String, Object>> scoreList) {
         try {
             List<MemberResponseDto.ScoreInfo> list = memberService.bulkUpdateScore(scoreList);
             return responseHandler.success(list);
         } catch(Exception e) {
+            Throwable real = (e instanceof InvocationTargetException)
+                    ? ((InvocationTargetException)e).getTargetException()
+                    : e;
+            log.error("🔥 bulkUpdateScore 실제 에러", real);
             return responseHandler.fail("게임 점수 벌크 업데이트에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -148,4 +177,14 @@ public class MemberController {
         Map<Long, MemberResponseDto.MemberSimpleInfo> result = memberService.getActiveMemberInfoMap(memberIds);
         return responseHandler.success(result);
     }
+
+    @GetMapping("/online-status")
+    public Map<Long, Boolean> getOnlineStatuses(@RequestParam List<Long> memberIds) {
+        return memberIds.stream()
+                .collect(Collectors.toMap(
+                        Function.identity(),
+                        onlineMemberService::isOnline
+                ));
+    }
+
 }

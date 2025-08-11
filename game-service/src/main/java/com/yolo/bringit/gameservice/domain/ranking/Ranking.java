@@ -12,7 +12,12 @@ import org.hibernate.annotations.Comment;
 
 @Getter
 @Entity
-@Table(name="ranking")
+@Table(
+        name = "ranking",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_ranking_member_game", columnNames = {"member_id", "gameCode"})
+        }
+)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EqualsAndHashCode(of = "rankingUid", callSuper=false)
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
@@ -34,6 +39,18 @@ public class Ranking extends BaseTimeEntity {
     @Comment("점수")
     @Column(name="score", nullable = false)
     private Integer score;
+
+    public static Ranking create(Game game, Long memberId, int initialScore) {
+        Ranking r = new Ranking();
+        r.game = game;
+        r.memberId = memberId;
+        r.score = initialScore;
+        return r;
+    }
+
+    public void addScore(int delta) {
+        this.score = (this.score == null ? 0 : this.score) + delta;
+    }
 
 }
 

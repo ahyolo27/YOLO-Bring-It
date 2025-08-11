@@ -117,6 +117,15 @@ public class RoomServiceImpl implements RoomService {
         ClientResponseDto.MemberSimpleInfo receiver = infoMap.get(receiverId);
 
         // todo 현재 참여자가 온라인에 있는지 확인 -> websocket을 이용한 로직 구현
+        Map<Long, Boolean> onlineMap = circuitBreaker.run(
+                () -> userServiceClient.getOnlineStatuses(List.of(receiverId)),
+                ex -> Map.of()  // 장애 시 빈 맵
+        );
+        boolean isReceiverOnline = onlineMap.getOrDefault(receiverId, false);
+
+        if (!isReceiverOnline) {
+            throw new IllegalStateException("해당 사용자는 현재 오프라인 상태입니다.");
+        }
 
         StompDto.ParticipantNotificationDto notification = StompDto.ParticipantNotificationDto.builder()
                 .senderId(senderId)
@@ -125,7 +134,7 @@ public class RoomServiceImpl implements RoomService {
                 .message(receiver.getNickname() + "님이 방 초대 요청을 보냈습니다.")
                 .build();
 
-        simpMessagingTemplate.convertAndSend("/topic/participants/" + senderId, notification);
+        simpMessagingTemplate.convertAndSend("/topic/participants/" + receiverId, notification);
     }
 
     @Override

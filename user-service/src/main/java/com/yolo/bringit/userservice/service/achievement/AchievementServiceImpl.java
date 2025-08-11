@@ -2,12 +2,18 @@ package com.yolo.bringit.userservice.service.achievement;
 
 import com.yolo.bringit.userservice.domain.achievement.Achievement;
 import com.yolo.bringit.userservice.domain.achievement.AchievementMember;
+import com.yolo.bringit.userservice.domain.item.Item;
+import com.yolo.bringit.userservice.domain.member.ItemMember;
 import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.achievement.AchievementResponseDto;
+import com.yolo.bringit.userservice.dto.stomp.StompDto;
 import com.yolo.bringit.userservice.repository.achievement.AchievementMemberRepository;
 import com.yolo.bringit.userservice.repository.achievement.AchievementRepository;
+import com.yolo.bringit.userservice.repository.member.ItemMemberRepository;
+import com.yolo.bringit.userservice.service.day.DayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,7 +26,9 @@ import java.util.stream.Collectors;
 public class AchievementServiceImpl implements AchievementService {
     private final AchievementRepository achievementRepository;
     private final AchievementMemberRepository achievementMemberRepository;
-
+    private final ItemMemberRepository itemMemberRepository;
+    private final SimpMessagingTemplate simpMessagingTemplate;
+    private final DayService dayService;
 
     @Override
     public AchievementResponseDto.AchievementList getAchievements(Member member) {
@@ -56,11 +64,11 @@ public class AchievementServiceImpl implements AchievementService {
 
 
     @Override
-    public void acquireAchievements(Member member, Long achievementId) {
+    public boolean acquireAchievements(Member member, Long achievementId) {
         //이미 취득한 업적인지 확인
         boolean alreadyExists = achievementMemberRepository
                 .existsByMember_MemberUidAndAchievement_AchievementUid(member.getMemberUid(), achievementId);
-        if (alreadyExists) return;
+        if (alreadyExists) return false;
 
         Achievement achievement = achievementRepository.findById(achievementId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 업적입니다."));
@@ -71,5 +79,101 @@ public class AchievementServiceImpl implements AchievementService {
                 .build();
 
         achievementMemberRepository.save(achievementMember);
+        return true;
     }
+
+    @Override
+    public void notifyAchievement(Member member, Long achievementId) {
+        Achievement achievement = achievementRepository.findById(achievementId)
+                .orElseThrow(() -> new IllegalArgumentException("업적이 존재하지 않습니다."));
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/achievement/" + achievementId + "/get",
+                StompDto.AchievementNotificationDto.builder()
+                        .memberId(member.getMemberUid())
+                        .achievementId(achievementId)
+                        .achievementName(achievement.getName())
+                        .achievementExp(achievement.getExp())
+                        .build());
+    }
+
+    @Override
+    public void checkGoldUsageAchievements(Member member) {
+        boolean isAchieved = false;
+        Long achievementId = null;
+
+        if (10_000 <= member.getUsedCoin() && member.getUsedCoin() < 100_000) {
+            isAchieved = true;
+            achievementId = 12L;
+        } else if (100_000 <= member.getUsedCoin() && member.getUsedCoin() < 1_000_000) {
+            isAchieved = true;
+            achievementId = 13L;
+        }
+
+        if (isAchieved) {
+            if (acquireAchievements(member, achievementId))
+                notifyAchievement(member, achievementId);
+        }
+    }
+
+    @Override
+    public void checkItemCollectionAchievements(Member member, Item item) {
+        String categoryCode = item.getItemCategory().getCategoryCode();
+        List<ItemMember> items = itemMemberRepository.findAllByMemberAndItemCategoryCode(member, categoryCode);
+
+        Long achievementId = null;
+
+        if (items.size() == 10) {
+            switch (categoryCode) {
+                case "CHA":
+                    achievementId = 9L;
+                    break;
+                case "TIT":
+                    achievementId = 10L;
+                    break;
+                case "BAD":
+                    achievementId = 11L;
+                    break;
+            }
+            if (acquireAchievements(member, achievementId))
+                notifyAchievement(member, achievementId);
+        }
+    }
+
+    @Override
+    public void checkTotalAttendanceAchievements(Member member) {
+        long total = dayService.getTotalAttendanceCount(member);
+        Long achievementId = null;
+
+        if (7 <= total && total < 30) {
+            achievementId = 14L;
+        } else if (30 <= total && total < 100) {
+            achievementId = 15L;
+        }
+
+        if (achievementId != null) {
+            if (acquireAchievements(member, achievementId))
+                notifyAchievement(member, achievementId);
+        }
+    }
+
+    @Override
+    public void checkConsecutiveAttendanceAchievements(Member member) {
+        long consecutive = dayService.getConsecutiveAttendanceCount(member);
+        Long achievementId = null;
+
+        if (7 <= consecutive && consecutive < 30) {
+            achievementId = 16L;
+        } else if (30 <= consecutive && consecutive < 100) {
+            achievementId = 17L;
+        } else if (100 <= consecutive && consecutive < 1_000) {
+            achievementId = 18L;
+        }
+
+        if (achievementId != null) {
+            if (acquireAchievements(member, achievementId))
+                notifyAchievement(member, achievementId);
+        }
+    }
+
 }

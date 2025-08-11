@@ -2,17 +2,20 @@ package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
+import com.yolo.bringit.gameservice.domain.ranking.Ranking;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.dto.ResponseDto;
 import com.yolo.bringit.gameservice.dto.client.ClientRequestDto;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
+import com.yolo.bringit.gameservice.repository.game.GameRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
+import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import com.yolo.bringit.gameservice.service.producer.EventProducer;
+import com.yolo.bringit.saga.AchievementEarnedEvent;
 import com.yolo.bringit.saga.YoloScoreChangedEvent;
-import com.yolo.bringit.userservice.domain.member.Member;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
@@ -32,8 +35,8 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
     private final EventProducer eventProducer;
     private final UserServiceClient userServiceClient;
-    //private final MemberRepository  memberRepository;
-    //private final RankingRepository rankingRepository;
+    private final GameRepository gameRepository;
+    private final RankingRepository rankingRepository;
     private final RoomMemberRepository roomMemberRepository;
     private final CircuitBreakerFactory circuitBreakerFactory;
 
@@ -115,7 +118,6 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         int currentRank = 0;
 
         boolean isCurrentMemberUpdated = false;
-        Member updatedCurrentMember = null;
 
         List<Map<String, Object>> list = new ArrayList<>();
         for (int i = 0; i < scores.size(); i++) {
@@ -131,6 +133,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             int finalXp = getXpByRank(currentRank);
             int finalCoin = getCoinByRank(currentRank);
 
+
             HashMap<String, Object> finalScoreMap = new HashMap<>();
 
             finalScoreMap.put("userId", score.getMemberId());
@@ -140,8 +143,16 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             finalScoreMap.put("currentRank", currentRank);
             finalScoreMap.put("totalScore", totalScore);
 
+            list.add(finalScoreMap);
+
             if (score.getMemberId().equals(userId)) {
                 isCurrentMemberUpdated = true;
+            }
+
+            for (Map.Entry<Long, Integer> entry : score.getGameScores().entrySet()) {
+                Long gameCode = entry.getKey();
+                Integer gameScore = entry.getValue();
+                upsertRankingScore(score.getMemberId(), gameCode, gameScore);
             }
         }
 
@@ -154,15 +165,70 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             ClientResponseDto.ScoreInfo currentMemberScoreInfo = scoreInfos.stream()
                     .filter(i -> i.getUserId().equals(userId)).findFirst().get();
 
-            // 업적: 30회 플레이
-            if (currentMemberScoreInfo.getPlayCnt() == 30) {
-
+            // 업적: 10회 플레이
+            if (currentMemberScoreInfo.getPlayCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                                .userId(userId)
+                                .achievementId(1L)
+                        .build());
             }
 
-            // 업적: 1등 5회
-            if (currentMemberScoreInfo.getFirstWinCnt() == 5) {
-
+            // 업적: 100회 플레이
+            if (currentMemberScoreInfo.getPlayCnt() == 100) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(2L)
+                        .build());
             }
+
+            // 업적: 1등 10회
+            if (currentMemberScoreInfo.getFirstWinCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(3L)
+                        .build());
+            }
+
+            // 업적: 1등 50회
+            if (currentMemberScoreInfo.getFirstWinCnt() == 50) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(4L)
+                        .build());
+            }
+
+            // 업적: 2등 10회
+            if (currentMemberScoreInfo.getSecondWinCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(5L)
+                        .build());
+            }
+
+            // 업적: 2등 50회
+            if (currentMemberScoreInfo.getSecondWinCnt() == 50) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(6L)
+                        .build());
+            }
+
+            // 업적: 3등 10회
+            if (currentMemberScoreInfo.getThirdWinCnt() == 10) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(7L)
+                        .build());
+            }
+
+            // 업적: 3등 50회
+            if (currentMemberScoreInfo.getThirdWinCnt() == 50) {
+                eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
+                        .userId(userId)
+                        .achievementId(8L)
+                        .build());
+            }
+
         }
 
         List<InGameScoreResponseDto.FinalResult> result = scoreInfos.stream().map(s -> InGameScoreResponseDto.FinalResult.builder()
@@ -174,6 +240,18 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
         deleteRoomScores(roomId);
         return result;
+    }
+
+    @Transactional
+    public void upsertRankingScore(Long memberId, Long gameCode, int scoreToAdd) {
+        Ranking ranking = rankingRepository
+                .findByMemberIdAndGame_GameCode(memberId, gameCode)
+                .orElseGet(() -> Ranking.create(
+                        gameRepository.getReferenceById(gameCode), memberId, 0
+                ));
+
+        ranking.addScore(scoreToAdd);
+        rankingRepository.save(ranking);
     }
 
     private List<InGameScore> getAllScoresByRoomId(Long roomId) {

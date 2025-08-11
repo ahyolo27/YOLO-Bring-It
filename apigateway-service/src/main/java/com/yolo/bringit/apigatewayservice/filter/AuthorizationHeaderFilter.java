@@ -8,18 +8,26 @@ import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
 
 @Component
 @Slf4j
 public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<AuthorizationHeaderFilter.Config> {
     Environment env;
     StaleTokenRepository staleTokenRepository;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
+    private static final List<String> WHITE_LIST = List.of(
+            "/ws-chat/**"
+    );
 
     public AuthorizationHeaderFilter(Environment env, StaleTokenRepository staleTokenRepository) {
         super(Config.class);
@@ -35,6 +43,16 @@ public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<Auth
     public GatewayFilter apply(Config config) {
         return (exchange, chain) -> {
             ServerHttpRequest request = exchange.getRequest();
+
+            // 웹소켓 관련 경로는 Authorization 헤더 사용 불가
+            String path = exchange.getRequest().getURI().getPath();
+            if (WHITE_LIST.stream().anyMatch(pattern -> pathMatcher.match(pattern, path))) {
+                log.info("AuthorizationHeaderFilter Skipped (white list): {}", path);
+                return chain.filter(exchange);
+            }
+            if (request.getMethod() == HttpMethod.OPTIONS) {
+                return chain.filter(exchange);
+            }
 
             if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
                 return onError(exchange, "No authorization header", HttpStatus.UNAUTHORIZED);

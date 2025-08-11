@@ -26,5 +26,8 @@ public class ItemResponseDto {
         private Integer cost;
         private String categoryCode;
         private String categoryName;
+        private boolean owned;
+        private String img1; // 2D 이미지
+        private String img2; // 3D 이미지
     }
 }

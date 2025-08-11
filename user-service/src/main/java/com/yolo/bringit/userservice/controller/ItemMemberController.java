@@ -16,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @RestController
@@ -44,6 +45,8 @@ public class ItemMemberController {
     @GetMapping("/{category-code}")
     public ResponseEntity<?> getByCategory (@PathVariable("category-code") String categoryCode, @AuthenticationPrincipal Member loginMember) {
         try {
+
+
             List<ItemMemberResponseDto.ItemMemberInfo> list =
                     inventoryService.getItemsByCategory(categoryCode, loginMember)
                             .stream()
@@ -53,6 +56,22 @@ public class ItemMemberController {
                                     .itemName(inv.getItem().getName())
                                     .categoryCode(categoryCode)
                                     .isEquipped(inv.getIsEquipped()) // 아이템 장착/해제 로직 merge 후 주석 해제
+                                    .img1(inv.getItem().getItemFiles().stream()
+                                            .map(f -> f.getYoloFile())
+                                            .filter(Objects::nonNull)
+                                            .filter(yf -> !yf.getExt().equals("glb"))
+                                            .map(yf -> yf.getPath())
+                                            .filter(Objects::nonNull)
+                                            .findFirst()
+                                            .orElse(null))
+                                    .img2(inv.getItem().getItemFiles().stream()
+                                            .map(f -> f.getYoloFile())
+                                            .filter(Objects::nonNull)
+                                            .filter(yf -> yf.getExt().equals("glb"))
+                                            .map(yf -> yf.getPath())
+                                            .filter(Objects::nonNull)
+                                            .findFirst()
+                                            .orElse(null))
                                     .build()
                             )
                             .toList();
