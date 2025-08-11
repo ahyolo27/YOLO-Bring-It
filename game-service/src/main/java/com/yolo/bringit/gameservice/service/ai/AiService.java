@@ -1,11 +1,11 @@
-package com.yolo.bringit.gameservice.service.gRpc;
+package com.yolo.bringit.gameservice.service.ai;
 
-import com.yolo.bringit.gameservice.client.GrpcClient;
-import com.yolo.bringit.gameservice.dto.gRpc.FaceAnalysisResponseDto;
-import com.yolo.bringit.gameservice.dto.gRpc.ObjectDetectionResponseDto;
+import com.yolo.bringit.gameservice.client.AiClient;
+import com.yolo.bringit.gameservice.dto.ai.FaceAnalysisResponseDto;
+import com.yolo.bringit.gameservice.dto.ai.ObjectDetectionResponseDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yolo.bringit.gameservice.dto.gRpc.PictureSimilarResponseDto;
-import com.yolo.bringit.gameservice.dto.gRpc.VoiceGradeResponseDto;
+import com.yolo.bringit.gameservice.dto.ai.PictureSimilarResponseDto;
+import com.yolo.bringit.gameservice.dto.ai.VoiceGradeResponseDto;
 import face_analysis.FaceAnalysis;
 import object_detect.ObjectDetection;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,13 +14,13 @@ import picture_similar.PictureSimilar;
 import voice_grade.VoiceGrade;
 
 @Service
-public class GrpcService {
+public class AiService {
     @Autowired
-    private GrpcClient grpcClient; // 이 필드가 null이 아님을 확인
+    private AiClient aiClient; // 이 필드가 null이 아님을 확인
 
     public ObjectDetectionResponseDto detectObject(String imagePath, int userId, String targetItem) {
         try {
-            ObjectDetection.DetectResponse response = grpcClient.detectObject(imagePath, userId, targetItem);
+            ObjectDetection.DetectResponse response = aiClient.detectObject(imagePath, userId, targetItem);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), ObjectDetectionResponseDto.class);
         } catch (Exception e) {
@@ -32,7 +32,7 @@ public class GrpcService {
 
     public FaceAnalysisResponseDto analyzeFaceEmotion(String imagePath, int userId, String doEmotion) {
         try {
-            FaceAnalysis.AnalyzeEmotionResponse response = grpcClient.analyzeFaceEmotion(imagePath, userId, doEmotion);
+            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, userId, doEmotion);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), FaceAnalysisResponseDto.class);
         } catch (Exception e) {
@@ -44,7 +44,7 @@ public class GrpcService {
 
     public PictureSimilarResponseDto checkSimilarity(String imagePath, int userId, String targetPicture) {
         try {
-            PictureSimilar.CheckSimilarityResponse response = grpcClient.checkSimilarity(imagePath, userId, targetPicture);
+            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(imagePath, userId, targetPicture);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), PictureSimilarResponseDto.class);
         } catch (Exception e) {
@@ -56,7 +56,7 @@ public class GrpcService {
 
     public VoiceGradeResponseDto checkVoiceSimilarity(String targetAudioPath, String userAudioPath, int userId, String language) {
         try {
-            VoiceGrade.CheckSimilarityResponse response = grpcClient.checkVoiceSimilarity(targetAudioPath, userAudioPath, userId, language);
+            VoiceGrade.CheckSimilarityResponse response = aiClient.checkVoiceSimilarity(targetAudioPath, userAudioPath, userId, language);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), VoiceGradeResponseDto.class);
         } catch (Exception e) {

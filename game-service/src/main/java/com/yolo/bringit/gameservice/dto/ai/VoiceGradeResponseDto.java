@@ -1,4 +1,4 @@
-package com.yolo.bringit.gameservice.dto.gRpc;
+package com.yolo.bringit.gameservice.dto.ai;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;

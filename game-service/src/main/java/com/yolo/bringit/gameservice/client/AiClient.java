@@ -11,21 +11,26 @@ import picture_similar.PictureSimilar;
 import picture_similar.PictureSimilarServiceGrpc;
 import voice_grade.VoiceGrade;
 import voice_grade.VoiceGradeServiceGrpc;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Base64;
 
 @Component // 추가
-public class GrpcClient {
+public class AiClient {
     private final ManagedChannel channel;
     private final ObjectDetectServiceGrpc.ObjectDetectServiceBlockingStub objectStub;
     private final FaceAnalysisServiceGrpc.FaceAnalysisServiceBlockingStub faceStub;
     private final PictureSimilarServiceGrpc.PictureSimilarServiceBlockingStub pictureStub;
     private final VoiceGradeServiceGrpc.VoiceGradeServiceBlockingStub voiceStub;
 
-    public GrpcClient() { // 생성자 유지, Spring이 인스턴스화
-        this.channel = ManagedChannelBuilder.forAddress("localhost", 50051).usePlaintext().build();
+    public AiClient(
+            @Value("${grpc.host}") String grpcHost,
+            @Value("${grpc.port}") int grpcPort) {
+        this.channel = ManagedChannelBuilder.forAddress(grpcHost, grpcPort)
+                .usePlaintext()
+                .build();
         this.objectStub = ObjectDetectServiceGrpc.newBlockingStub(channel);
         this.faceStub = FaceAnalysisServiceGrpc.newBlockingStub(channel);
         this.pictureStub = PictureSimilarServiceGrpc.newBlockingStub(channel);

@@ -72,6 +72,12 @@ springdoc:
     enabled: true
     display-request-duration: true
 
+#gRPC
+grpc:
+  host: localhost
+  port: 50051
+
+
 management:
   endpoints:
     web:
