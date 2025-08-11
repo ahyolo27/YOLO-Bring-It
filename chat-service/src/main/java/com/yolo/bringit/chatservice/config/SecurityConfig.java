@@ -34,6 +34,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/swagger-ui/**", "/v3/api-docs/**", "/actuator/**",
                                 "/chats/**", "/ws-chat/**",
                                 "/topic/**", "/queue/**", "/publish/**"
                         ).permitAll()
