@@ -15,7 +15,7 @@ import java.security.Key;
 @Component
 public class TokenProvider {
 
-    @Value("${app.jwt.secret}")
+    @Value("${token.secret}")
     private String secret;
 
     private Key key;

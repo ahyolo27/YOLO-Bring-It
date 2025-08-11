@@ -16,13 +16,13 @@ public class StompWebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Value("${app.front.url}")
     private String frontUrl;
 
-    @Value("${rabbitmq.host}")
+    @Value("${spring.rabbitmq.host}")
     private String rabbitHost;
 
-    @Value("${rabbitmq.username}")
+    @Value("${spring.rabbitmq.username}")
     private String rabbitUser;
 
-    @Value("${rabbitmq.password}")
+    @Value("${spring.rabbitmq.password}")
     private String rabbitPassword;
 
     private final int stompPort = 61613;
