@@ -93,6 +93,19 @@ public class MemberController {
         }
     }
 
+    @Operation(summary = "유저 닉네임 검색", description = "닉네임으로 유저를 검색합니다.")
+    @GetMapping("/search")
+    public ResponseEntity<?> searchMemberByNickname(@RequestParam String keyword) {
+        try {
+            List<MemberResponseDto.MemberInfoWithUid> result = memberService.searchMemberByNickname(keyword);
+            return responseHandler.success(result);
+        } catch (Exception e) {
+            log.error("닉네임 검색 실패", e);
+            return responseHandler.fail("닉네임 검색 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+
     @Operation(summary = "전체점수", description = "전체 점수를 제공합니다")
     @GetMapping("/rankings/total")
     public ResponseEntity<?> getTotalRanking(

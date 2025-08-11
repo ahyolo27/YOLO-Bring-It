@@ -201,7 +201,6 @@ spring:
               predicates:
                 - Path=/ws-game/**
               filters:
-                - RewritePath=/api/v1/games/(?<segment>.*), /$\{segment}
                 - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
 
 
