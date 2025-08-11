@@ -81,6 +81,11 @@ springdoc:
     enabled: true
     display-request-duration: true
 
+#gRPC
+grpc:
+  host: localhost
+  port: 50051
+
 swagger:
   server-url: http://localhost:8080/api/v1/games
 
