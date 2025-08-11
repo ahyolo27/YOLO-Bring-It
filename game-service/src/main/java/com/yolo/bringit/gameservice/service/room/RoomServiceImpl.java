@@ -160,12 +160,11 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 방을 찾을 수 없습니다."));
 
         List<RoomMember> roomMemberList = roomMemberRepository.findAllByRoom(room);
-        // todo 이거 주석 풀어야됨
-        /*if (room.getRoomType().equals("random")) {
+        if (room.getRoomType().equals("random")) {
             if (roomMemberList.size() != 6) throw new IllegalArgumentException("6명이 되기 전까지는 게임을 시작할 수 없습니다.");
         } else {
             if (roomMemberList.size() == 1) throw new IllegalArgumentException("2명 이상이 되어야 게임을 시작할 수 있습니다.");
-        }*/
+        }
 
         if (!roomMemberRepository.existsByRoom_RoomUidAndUserId(roomId, userId)) {
             throw new IllegalArgumentException("이 방에 참가 중인 사용자만 게임을 시작할 수 있습니다.");
