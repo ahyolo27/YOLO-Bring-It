@@ -67,7 +67,8 @@ public class MemberController {
                     () -> new RuntimeException("해당 유저가 없습니다.")
             );
 
-            String charpath = memberService.getEquippedCharacterPath(memberId);
+            String char2dpath = memberService.getEquipped2dCharacterPath(memberId);
+            String char3dpath = memberService.getEquipped3dCharacterPath(memberId);
             String badgename = memberService.getEquippedBadgeName(memberId);
             String titlepath = memberService.getEquippedTitlePath(memberId);
 
@@ -86,7 +87,8 @@ public class MemberController {
                     .secondWinCnt(member.getSecondWinCnt())
                     .thirdWinCnt(member.getThirdWinCnt())
                     .playCnt(member.getPlayCnt())
-                    .charpath(charpath)
+                    .char2dpath(char2dpath)
+                    .char3dpath(char3dpath)
                     .badgename(badgename)
                     .titlepath(titlepath)
                     .build());

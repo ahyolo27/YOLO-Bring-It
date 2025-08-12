@@ -325,8 +325,12 @@ public class MemberServiceImpl implements MemberService {
                 .build();
     }
 
-    public String getEquippedCharacterPath(Long memberId) {
-        return itemMemberRepository.findEquippedCharacterItemPath(memberId);
+    public String getEquipped2dCharacterPath(Long memberId) {
+        return itemMemberRepository.findEquipped2dCharacterItemPath(memberId);
+    }
+
+    public String getEquipped3dCharacterPath(Long memberId) {
+        return itemMemberRepository.findEquipped3dCharacterItemPath(memberId);
     }
 
     public String getEquippedBadgeName(Long memberId) {
