@@ -18,11 +18,10 @@ public class NonAiController {
     @PostMapping("/color-score")
     public ColorScoreResponseDto getColorScore(
             @RequestParam String imagePath,
-            @RequestParam int userId,
             @RequestParam int r,
             @RequestParam int g,
             @RequestParam int b) {
-        return nonAiService.calculateColorScore(imagePath, userId, r, g, b);
+        return nonAiService.calculateColorScore(imagePath, r, g, b);
     }
 
 }

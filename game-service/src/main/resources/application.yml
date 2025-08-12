@@ -72,8 +72,8 @@ eureka:
 #livekit
 livekit:
   api:
-    key: ${LIVEKIT_API_KEY}
-    secret: ${LIVEKIT_API_SECRET}
+    key: APInBSUFUYhUfdE
+    secret: LmvHoHYIsx4yAV4VuSAHISHAjaLsUeX3nBH6fdKn5ZB
 
 # swagger
 springdoc:
