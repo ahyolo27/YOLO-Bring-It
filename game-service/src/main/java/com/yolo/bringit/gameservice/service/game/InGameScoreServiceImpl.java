@@ -1,6 +1,7 @@
 package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.client.UserServiceClient;
+import com.yolo.bringit.gameservice.domain.game.BringIt;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
 import com.yolo.bringit.gameservice.domain.ranking.Ranking;
 import com.yolo.bringit.gameservice.domain.room.Room;
@@ -8,7 +9,9 @@ import com.yolo.bringit.gameservice.dto.ResponseDto;
 import com.yolo.bringit.gameservice.dto.client.ClientRequestDto;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
+import com.yolo.bringit.gameservice.repository.game.BringItRepository;
 import com.yolo.bringit.gameservice.repository.game.GameRepository;
+import com.yolo.bringit.gameservice.repository.game.GameTimeRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
 import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
@@ -20,9 +23,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -39,6 +44,9 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     private final RankingRepository rankingRepository;
     private final RoomMemberRepository roomMemberRepository;
     private final CircuitBreakerFactory circuitBreakerFactory;
+    private final BringItRepository bringItRepository;
+    private final GameTimeRepository gameTimeRepository;
+    private final SimpMessagingTemplate simpMessagingTemplate;
 
     @Override
     public void saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
@@ -347,4 +355,41 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         // 이벤트 발행
         eventProducer.publishYoloScoreChange(event);
     }
+
+    @Override
+    public void BringitprocessScoring(Long roomId) {
+        List<BringIt> results = bringItRepository.findByRoomId(roomId);
+
+        // 빠른 제출 순으로 정렬
+        results.sort((a, b) -> a.getTimestamp().compareTo(b.getTimestamp()));
+
+        List<InGameScoreResponseDto.BringItScoreResult> scoreResults = new ArrayList<>();
+
+        for (int i = 0; i < results.size(); i++) {
+            int score = switch (i) {
+                case 0 -> 15;
+                case 1 -> 10;
+                case 2 -> 5;
+                default -> 0;
+            };
+
+            saveScore(1L, roomId, results.get(i).getMemberId(), score);
+
+            scoreResults.add(InGameScoreResponseDto.BringItScoreResult.builder()
+                    .memberId(results.get(i).getMemberId())
+                    .score(score)
+                    .build());
+        }
+
+        sortScore(1L, roomId);
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                scoreResults
+        );
+
+        // 점수 계산 후 Redis 데이터 삭제
+        results.forEach(r -> bringItRepository.deleteById(r.getKey()));
+    }
+
 }
