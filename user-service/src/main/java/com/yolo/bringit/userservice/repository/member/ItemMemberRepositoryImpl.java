@@ -66,7 +66,7 @@ public class ItemMemberRepositoryImpl implements ItemMemberRepositoryCustom {
     }
 
     @Override
-    public String findEquippedCharacterItemPaths(Long memberId) {
+    public String findEquipped2dCharacterItemPath(Long memberId) {
         return queryFactory
                 .select(yoloFile.path)
                 .from(itemMember)
@@ -76,7 +76,55 @@ public class ItemMemberRepositoryImpl implements ItemMemberRepositoryCustom {
                 .where(
                         itemMember.member.memberUid.eq(memberId),
                         itemMember.isEquipped.isTrue(),
-                        item.itemCategory.categoryCode.eq("CHA")
+                        item.itemCategory.categoryCode.eq("CHA"),
+                        yoloFile.ext.eq("png")
+                )
+                .fetchOne();
+    }
+
+    @Override
+    public String findEquipped3dCharacterItemPath(Long memberId) {
+        return queryFactory
+                .select(yoloFile.path)
+                .from(itemMember)
+                .join(itemMember.item, item)
+                .join(itemFile).on(itemFile.item.eq(item))
+                .join(yoloFile).on(yoloFile.eq(itemFile.yoloFile))
+                .where(
+                        itemMember.member.memberUid.eq(memberId),
+                        itemMember.isEquipped.isTrue(),
+                        item.itemCategory.categoryCode.eq("CHA"),
+                        yoloFile.ext.eq("glb")
+                )
+                .fetchOne();
+    }
+
+    @Override
+    public String findEquippedBadgeItemName(Long memberId) {
+        return queryFactory
+                .select(item.name)
+                .from(itemMember)
+                .join(itemMember.item, item)
+                .where(
+                        itemMember.member.memberUid.eq(memberId),
+                        itemMember.isEquipped.isTrue(),
+                        item.itemCategory.categoryCode.eq("BAD")
+                )
+                .fetchFirst();
+    }
+
+    @Override
+    public String findEquippedTitleItemPath(Long memberId) {
+        return queryFactory
+                .select(yoloFile.path)
+                .from(itemMember)
+                .join(itemMember.item, item)
+                .join(itemFile).on(itemFile.item.eq(item))
+                .join(yoloFile).on(yoloFile.eq(itemFile.yoloFile))
+                .where(
+                        itemMember.member.memberUid.eq(memberId),
+                        itemMember.isEquipped.isTrue(),
+                        item.itemCategory.categoryCode.eq("TIT")
                 )
                 .fetchOne();
     }

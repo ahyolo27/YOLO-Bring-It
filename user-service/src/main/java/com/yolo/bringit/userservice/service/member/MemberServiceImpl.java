@@ -342,6 +342,22 @@ public class MemberServiceImpl implements MemberService {
         return itemMemberRepository.findEquippedCharacterItemPaths(memberId);
     }
 
+    public String getEquipped2dCharacterPath(Long memberId) {
+        return itemMemberRepository.findEquipped2dCharacterItemPath(memberId);
+    }
+
+    public String getEquipped3dCharacterPath(Long memberId) {
+        return itemMemberRepository.findEquipped3dCharacterItemPath(memberId);
+    }
+
+    public String getEquippedBadgeName(Long memberId) {
+        return itemMemberRepository.findEquippedBadgeItemName(memberId);
+    }
+
+    public String getEquippedTitlePath(Long memberId) {
+        return itemMemberRepository.findEquippedTitleItemPath(memberId);
+    }
+
     @Override
     @Transactional
     public void resetPassword(Long memberId, String newPassword) {

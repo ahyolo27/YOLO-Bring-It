@@ -1,69 +1,121 @@
 package com.yolo.bringit.gameservice.service.ai;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.yolo.bringit.gameservice.client.AiClient;
-import com.yolo.bringit.gameservice.dto.ai.FaceAnalysisResponseDto;
-import com.yolo.bringit.gameservice.dto.ai.ObjectDetectionResponseDto;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yolo.bringit.gameservice.dto.ai.PictureSimilarResponseDto;
-import com.yolo.bringit.gameservice.dto.ai.VoiceGradeResponseDto;
+import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
 import face_analysis.FaceAnalysis;
+import com.google.gson.JsonParser;
+import lombok.RequiredArgsConstructor;
 import object_detect.ObjectDetection;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import picture_similar.PictureSimilar;
 import voice_grade.VoiceGrade;
 
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
 @Service
+@RequiredArgsConstructor
 public class AiService {
-    @Autowired
-    private AiClient aiClient; // 이 필드가 null이 아님을 확인
 
-    public ObjectDetectionResponseDto detectObject(String imagePath, int userId, String targetItem) {
+    private final AiClient aiClient;
+
+    public AiResponseDto.ObjectDetectionInfo detectObject(Long roomId, Integer roundIdx, String imagePath, Long userId, String targetItem) {
         try {
-            ObjectDetection.DetectResponse response = aiClient.detectObject(imagePath, userId, targetItem);
-            ObjectMapper mapper = new ObjectMapper();
-            return mapper.readValue(response.getStatus(), ObjectDetectionResponseDto.class);
+            ObjectDetection.DetectResponse response = aiClient.detectObject(imagePath, targetItem);
+
+            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
+            JsonObject result = status.getAsJsonObject("result");
+
+            return AiResponseDto.ObjectDetectionInfo.builder()
+                    .userId(userId)
+                    .result(result == null ? null : result.toString())
+                    .build();
         } catch (Exception e) {
-            ObjectDetectionResponseDto dto = new ObjectDetectionResponseDto();
-            dto.setError("Error in object detection: " + e.getMessage());
-            return dto;
+            return AiResponseDto.ObjectDetectionInfo.builder()
+                    .userId(userId)
+                    .error("Error in object detection: " + e.getMessage())
+                    .build();
         }
     }
 
-    public FaceAnalysisResponseDto analyzeFaceEmotion(String imagePath, int userId, String doEmotion) {
+    public AiResponseDto.FaceAnalysisInfo analyzeFaceEmotion(Long roomId, Integer roundIdx, String imagePath, Long userId, String doEmotion) {
         try {
-            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, userId, doEmotion);
-            ObjectMapper mapper = new ObjectMapper();
-            return mapper.readValue(response.getStatus(), FaceAnalysisResponseDto.class);
+            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, doEmotion);
+
+            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
+            JsonObject result = status.getAsJsonObject("result");
+            JsonArray topEmotions = status.getAsJsonArray("top_emotions");
+
+            List<String> topEmotionList = topEmotions == null
+                    ? List.of()
+                    : StreamSupport.stream(topEmotions.spliterator(), false)
+                    .map(JsonElement::getAsString)
+                    .collect(Collectors.toList());
+
+            return AiResponseDto.FaceAnalysisInfo.builder()
+                    .userId(userId)
+                    .result(result == null ? null : result.toString())
+                    .topEmotions(topEmotionList)
+                    .build();
         } catch (Exception e) {
-            FaceAnalysisResponseDto dto = new FaceAnalysisResponseDto();
-            dto.setError("Error in face analysis: " + e.getMessage());
-            return dto;
+            return AiResponseDto.FaceAnalysisInfo.builder()
+                    .userId(userId)
+                    .error("Error in face analysis: " + e.getMessage())
+                    .build();
         }
     }
 
-    public PictureSimilarResponseDto checkSimilarity(String imagePath, int userId, String targetPicture) {
+    public AiResponseDto.PictureSimilarityInfo checkPictureSimilarity(Long roomId, Integer roundIdx, String imagePath, Long userId, String targetPicture) {
         try {
-            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(imagePath, userId, targetPicture);
-            ObjectMapper mapper = new ObjectMapper();
-            return mapper.readValue(response.getStatus(), PictureSimilarResponseDto.class);
+            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(imagePath, targetPicture);
+
+            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
+            JsonObject result = status.getAsJsonObject("result");
+            JsonObject similarityPercent = status.getAsJsonObject("similarity_percent");
+
+            return AiResponseDto.PictureSimilarityInfo.builder()
+                    .userId(userId)
+                    .result(result == null ? null : result.toString())
+                    .similarityPercent(similarityPercent == null ? null : similarityPercent.toString())
+                    .build();
         } catch (Exception e) {
-            PictureSimilarResponseDto dto = new PictureSimilarResponseDto();
-            dto.setError("Error in picture similarity: " + e.getMessage());
-            return dto;
+            return AiResponseDto.PictureSimilarityInfo.builder()
+                    .userId(userId)
+                    .error("Error in picture similarity: " + e.getMessage())
+                    .build();
         }
     }
 
-    public VoiceGradeResponseDto checkVoiceSimilarity(String targetAudioPath, String userAudioPath, int userId, String language) {
+    public AiResponseDto.VoiceGradeInfo checkVoiceSimilarity(Long roomId, Integer roundIdx, String targetAudioPath, String userAudioPath, Long userId, String language) {
         try {
-            VoiceGrade.CheckSimilarityResponse response = aiClient.checkVoiceSimilarity(targetAudioPath, userAudioPath, userId, language);
-            ObjectMapper mapper = new ObjectMapper();
-            return mapper.readValue(response.getStatus(), VoiceGradeResponseDto.class);
+            VoiceGrade.CheckSimilarityResponse response = aiClient.checkVoiceSimilarity(targetAudioPath, userAudioPath, language);
+
+            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
+            JsonObject result = status.getAsJsonObject("result");
+            JsonObject targetText = status.getAsJsonObject("target_text");
+            JsonObject userText = status.getAsJsonObject("user_text");
+            JsonElement textScorePercent = status.get("text_score_percent");
+            JsonElement audioScorePercent = status.getAsJsonObject("audio_score_percent");
+            JsonElement overallScorePercent = status.getAsJsonObject("overall_score_percent");
+
+            return AiResponseDto.VoiceGradeInfo.builder()
+                    .userId(userId)
+                    .result(result == null ? null : result.toString())
+                    .targetText(targetText == null ? null : targetText.toString())
+                    .userText(userText == null ? null : userText.toString())
+                    .textScorePercent(textScorePercent == null ? null : textScorePercent.getAsDouble())
+                    .audioScorePercent(audioScorePercent == null ? null : audioScorePercent.getAsDouble())
+                    .overallScorePercent(overallScorePercent == null ? null : overallScorePercent.getAsDouble())
+                    .build();
         } catch (Exception e) {
-            VoiceGradeResponseDto dto = new VoiceGradeResponseDto();
-            dto.setError("Error in voice similarity: " + e.getMessage());
-            return dto;
+            return AiResponseDto.VoiceGradeInfo.builder()
+                    .userId(userId)
+                    .error("Error in voice similarity: " + e.getMessage())
+                    .build();
         }
     }
-
 }

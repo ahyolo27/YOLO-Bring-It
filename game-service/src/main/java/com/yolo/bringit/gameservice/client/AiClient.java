@@ -6,7 +6,7 @@ import object_detect.ObjectDetection;
 import object_detect.ObjectDetectServiceGrpc;
 import face_analysis.FaceAnalysis;
 import face_analysis.FaceAnalysisServiceGrpc;
-import org.springframework.stereotype.Component; // 추가
+import org.springframework.stereotype.Component;
 import picture_similar.PictureSimilar;
 import picture_similar.PictureSimilarServiceGrpc;
 import voice_grade.VoiceGrade;
@@ -17,7 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Base64;
 
-@Component // 추가
+@Component
 public class AiClient {
     private final ManagedChannel channel;
     private final ObjectDetectServiceGrpc.ObjectDetectServiceBlockingStub objectStub;
@@ -37,13 +37,12 @@ public class AiClient {
         this.voiceStub = VoiceGradeServiceGrpc.newBlockingStub(channel);
     }
 
-    public ObjectDetection.DetectResponse detectObject(String imagePath, int userId, String targetItem) {
+    public ObjectDetection.DetectResponse detectObject(String imagePath, String targetItem) {
         try {
             byte[] imageBytes = Files.readAllBytes(Paths.get(imagePath));
             String imageBase64 = Base64.getEncoder().encodeToString(imageBytes);
             ObjectDetection.DetectRequest request = ObjectDetection.DetectRequest.newBuilder()
                     .setImageBase64(imageBase64)
-                    .setUserId(userId)
                     .setTargetItem(targetItem)
                     .build();
             return objectStub.detect(request);
@@ -54,13 +53,12 @@ public class AiClient {
         }
     }
 
-    public FaceAnalysis.AnalyzeEmotionResponse analyzeFaceEmotion(String imagePath, int userId, String doEmotion) {
+    public FaceAnalysis.AnalyzeEmotionResponse analyzeFaceEmotion(String imagePath, String doEmotion) {
         try {
             byte[] imageBytes = Files.readAllBytes(Paths.get(imagePath));
             String imageBase64 = Base64.getEncoder().encodeToString(imageBytes);
             FaceAnalysis.AnalyzeEmotionRequest request = FaceAnalysis.AnalyzeEmotionRequest.newBuilder()
                     .setImageBase64(imageBase64)
-                    .setUserId(userId)
                     .setDoEmotion(doEmotion)
                     .build();
             return faceStub.analyzeEmotion(request);
@@ -71,13 +69,12 @@ public class AiClient {
         }
     }
 
-    public PictureSimilar.CheckSimilarityResponse checkSimilarity(String imagePath, int userId, String targetPicture) {
+    public PictureSimilar.CheckSimilarityResponse checkSimilarity(String imagePath, String targetPicture) {
         try {
             byte[] imageBytes = Files.readAllBytes(Paths.get(imagePath));
             String imageBase64 = Base64.getEncoder().encodeToString(imageBytes);
             PictureSimilar.CheckSimilarityRequest request = PictureSimilar.CheckSimilarityRequest.newBuilder()
                     .setImageBase64(imageBase64)
-                    .setUserId(userId)
                     .setTargetPicture(targetPicture)
                     .build();
             return pictureStub.checkSimilarity(request);
@@ -88,7 +85,7 @@ public class AiClient {
         }
     }
 
-    public VoiceGrade.CheckSimilarityResponse checkVoiceSimilarity(String targetAudioPath, String userAudioPath, int userId, String language) {
+    public VoiceGrade.CheckSimilarityResponse checkVoiceSimilarity(String targetAudioPath, String userAudioPath, String language) {
         try {
             byte[] targetAudioBytes = Files.readAllBytes(Paths.get(targetAudioPath));
             byte[] userAudioBytes = Files.readAllBytes(Paths.get(userAudioPath));
@@ -97,7 +94,6 @@ public class AiClient {
             VoiceGrade.CheckSimilarityRequest request = VoiceGrade.CheckSimilarityRequest.newBuilder()
                     .setTargetAudioBase64(targetAudioBase64)
                     .setUserAudioBase64(userAudioBase64)
-                    .setUserId(userId)
                     .setLanguage(language)
                     .build();
             return voiceStub.checkSimilarity(request);
@@ -107,7 +103,6 @@ public class AiClient {
             throw new RuntimeException("음성 유사도 분석 오류: " + e.getMessage(), e);
         }
     }
-
 
     public void shutdown() {
         channel.shutdown();

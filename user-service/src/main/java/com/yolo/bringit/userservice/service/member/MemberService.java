@@ -25,4 +25,8 @@ public interface MemberService {
     MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size);
     String getEquippedCharacterPaths(Long memberId);
     void resetPassword(Long memberId, String newPassword);
+    String getEquipped2dCharacterPath(Long memberId);
+    String getEquipped3dCharacterPath(Long memberId);
+    String getEquippedBadgeName(Long memberId);
+    String getEquippedTitlePath(Long memberId);
 }
