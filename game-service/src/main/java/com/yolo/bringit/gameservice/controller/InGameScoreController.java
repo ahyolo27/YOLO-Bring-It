@@ -29,8 +29,12 @@ public class InGameScoreController {
                                             @RequestParam int score,
                                             @RequestHeader("X-MEMBER-UID") Long userId) {
         try {
-            List<InGameScoreResponseDto.FinalResult> result = inGameScoreService.saveScore(gameCode, roomId, userId, score);
-            return responseHandler.success(result);
+//            List<InGameScoreResponseDto.FinalResult> result = inGameScoreService.saveScore(gameCode, roomId, userId, score);
+//            return responseHandler.success(result);
+
+            inGameScoreService.saveScore(gameCode, roomId, userId, score);
+            return responseHandler.success();
+
         } catch (Exception e) {
             return responseHandler.fail("점수 저장 중 오류가 발생했습니다", HttpStatus.INTERNAL_SERVER_ERROR);
         }
