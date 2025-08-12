@@ -1,6 +1,6 @@
 package com.yolo.bringit.gameservice.controller;
 
-import com.yolo.bringit.gameservice.domain.game.Game;
+import com.yolo.bringit.gameservice.dto.game.GameResponseDto;
 import com.yolo.bringit.gameservice.service.game.InGameRoundService;
 import com.yolo.bringit.gameservice.util.ResponseHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,8 +26,8 @@ public class InGameRoundController {
     @GetMapping("/{room-id}/{round-idx}")
     public ResponseEntity<?> getGameByRound(@PathVariable("room-id") Long roomId, @PathVariable("round-idx") Integer roundIdx) {
         try {
-            Game game = inGameRoundService.getGameByRound(roomId, roundIdx);
-            return responseHandler.success(game);
+            GameResponseDto.GameRoundInfo gameInfo = inGameRoundService.getGameByRound(roomId, roundIdx);
+            return responseHandler.success(gameInfo);
         } catch(Exception e) {
             return responseHandler.fail("게임 불러오기에 실패했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
