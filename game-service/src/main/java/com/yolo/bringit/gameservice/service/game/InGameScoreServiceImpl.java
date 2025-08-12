@@ -41,7 +41,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     private final CircuitBreakerFactory circuitBreakerFactory;
 
     @Override
-    public List<InGameScoreResponseDto.FinalResult> saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
+    public void saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
         Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
 
@@ -66,6 +66,12 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         inGameScore.changeTotalScore(newTotalScore);
 
         ingameScoreRepository.save(inGameScore);
+    }
+
+    @Override
+    public List<InGameScoreResponseDto.FinalResult> sortScore(Long gameCode, Long roomId)  {
+        Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
 
         List<InGameScore> livescores = getAllScoresByRoomId(roomId);
         livescores.sort((a, b) -> Integer.compare(b.getTotalScore(), a.getTotalScore()));
@@ -83,10 +89,12 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             }
             prevScore = totalScore;
 
-            CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
-            ClientResponseDto.MemberInfo info = circuitBreker.run(() ->
-                            userServiceClient.getMember(memberId).getData(),
-                            throwable -> ClientResponseDto.MemberInfo.builder().build());
+            CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
+            ClientResponseDto.MemberInfo info = circuitBreaker.run(() ->
+                            userServiceClient.getMember(livescore.getMemberId()).getData(),
+                    throwable -> ClientResponseDto.MemberInfo.builder().build()
+            );
+
 
             // 결과 리스트에 추가
             result.add(InGameScoreResponseDto.FinalResult.builder()
