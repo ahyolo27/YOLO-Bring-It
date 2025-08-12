@@ -1,6 +1,6 @@
 package com.yolo.bringit.gameservice.service.ai;
 
-import com.yolo.bringit.gameservice.dto.ai.ColorScoreResponseDto;
+import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
 import org.springframework.stereotype.Service;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -9,10 +9,7 @@ import javax.imageio.ImageIO;
 
 @Service
 public class NonAiService {
-
-    public ColorScoreResponseDto calculateColorScore(String imagePath, int r, int g, int b) {
-        ColorScoreResponseDto dto = new ColorScoreResponseDto();
-
+    public AiResponseDto.ColorScoreInfo calculateColorScore(Long roomId, Integer roundIdx, String imagePath, Long userId, int r, int g, int b) {
         try {
             // RGB 유효성 검사
             if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
@@ -54,20 +51,21 @@ public class NonAiService {
             double maxDistance = Math.sqrt(3 * 255 * 255); // 최대 거리
             double similarity = 100 * (1 - (distance / maxDistance)); // %로 변환
 
-            dto.setResult("PASS");
-            dto.setColorScore(Math.round(similarity * 100.0) / 100.0); // 소수점 2자리
-            dto.setError(null);
-        } catch (IOException e) {
-            dto.setResult("FAIL");
-            dto.setColorScore(0.0);
-            dto.setError("이미지 처리 오류: " + e.getMessage());
-        } catch (IllegalArgumentException e) {
-            dto.setResult("FAIL");
-            dto.setColorScore(0.0);
-            dto.setError(e.getMessage());
-        }
 
-        return dto;
+            return AiResponseDto.ColorScoreInfo.builder()
+                    .userId(userId)
+                    .result("PASS")
+                    .colorScore(Math.round(similarity * 100.0) / 100.0) // 소수점 2자리
+                    .error(null)
+                    .build();
+        } catch (IOException | IllegalArgumentException e) {
+            return AiResponseDto.ColorScoreInfo.builder()
+                    .userId(userId)
+                    .result("FAIL")
+                    .colorScore(0.0) // 소수점 2자리
+                    .error("이미지 처리 오류: " + e.getMessage())
+                    .build();
+        }
     }
 
 }
