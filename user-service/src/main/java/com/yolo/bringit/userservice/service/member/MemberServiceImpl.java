@@ -336,12 +336,6 @@ public class MemberServiceImpl implements MemberService {
                 .build();
     }
 
-    @Override
-    @Transactional
-    public String getEquippedCharacterPaths(Long memberId) {
-        return itemMemberRepository.findEquippedCharacterItemPaths(memberId);
-    }
-
     public String getEquipped2dCharacterPath(Long memberId) {
         return itemMemberRepository.findEquipped2dCharacterItemPath(memberId);
     }
