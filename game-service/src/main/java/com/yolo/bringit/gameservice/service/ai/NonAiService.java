@@ -10,9 +10,8 @@ import javax.imageio.ImageIO;
 @Service
 public class NonAiService {
 
-    public ColorScoreResponseDto calculateColorScore(String imagePath, int userId, int r, int g, int b) {
+    public ColorScoreResponseDto calculateColorScore(String imagePath, int r, int g, int b) {
         ColorScoreResponseDto dto = new ColorScoreResponseDto();
-        dto.setUserId(userId);
 
         try {
             // RGB 유효성 검사

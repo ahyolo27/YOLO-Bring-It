@@ -18,9 +18,9 @@ public class AiService {
     @Autowired
     private AiClient aiClient; // 이 필드가 null이 아님을 확인
 
-    public ObjectDetectionResponseDto detectObject(String imagePath, int userId, String targetItem) {
+    public ObjectDetectionResponseDto detectObject(String imagePath, String targetItem) {
         try {
-            ObjectDetection.DetectResponse response = aiClient.detectObject(imagePath, userId, targetItem);
+            ObjectDetection.DetectResponse response = aiClient.detectObject(imagePath, targetItem);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), ObjectDetectionResponseDto.class);
         } catch (Exception e) {
@@ -30,9 +30,9 @@ public class AiService {
         }
     }
 
-    public FaceAnalysisResponseDto analyzeFaceEmotion(String imagePath, int userId, String doEmotion) {
+    public FaceAnalysisResponseDto analyzeFaceEmotion(String imagePath, String doEmotion) {
         try {
-            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, userId, doEmotion);
+            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, doEmotion);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), FaceAnalysisResponseDto.class);
         } catch (Exception e) {
@@ -42,9 +42,9 @@ public class AiService {
         }
     }
 
-    public PictureSimilarResponseDto checkSimilarity(String imagePath, int userId, String targetPicture) {
+    public PictureSimilarResponseDto checkSimilarity(String imagePath, String targetPicture) {
         try {
-            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(imagePath, userId, targetPicture);
+            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(imagePath, targetPicture);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), PictureSimilarResponseDto.class);
         } catch (Exception e) {
@@ -54,9 +54,9 @@ public class AiService {
         }
     }
 
-    public VoiceGradeResponseDto checkVoiceSimilarity(String targetAudioPath, String userAudioPath, int userId, String language) {
+    public VoiceGradeResponseDto checkVoiceSimilarity(String targetAudioPath, String userAudioPath, String language) {
         try {
-            VoiceGrade.CheckSimilarityResponse response = aiClient.checkVoiceSimilarity(targetAudioPath, userAudioPath, userId, language);
+            VoiceGrade.CheckSimilarityResponse response = aiClient.checkVoiceSimilarity(targetAudioPath, userAudioPath, language);
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getStatus(), VoiceGradeResponseDto.class);
         } catch (Exception e) {

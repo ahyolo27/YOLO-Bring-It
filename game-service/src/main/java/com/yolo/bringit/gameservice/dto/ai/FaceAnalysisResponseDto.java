@@ -7,8 +7,6 @@ import java.util.List;
 
 @Data
 public class FaceAnalysisResponseDto {
-    @JsonProperty("userId")
-    private int userId;
 
     @JsonProperty("result")
     private String result;

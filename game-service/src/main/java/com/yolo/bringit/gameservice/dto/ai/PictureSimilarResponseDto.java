@@ -5,8 +5,6 @@ import lombok.Data;
 
 @Data
 public class PictureSimilarResponseDto {
-    @JsonProperty("userId")
-    private int userId;
 
     @JsonProperty("result")
     private String result;
