@@ -24,6 +24,8 @@ public class MemberResponseDto {
         private Integer thirdWinCnt;
         private Integer playCnt;
         private String charpath;
+        private String badgename;
+        private String titlepath;
     }
 
     @Data
