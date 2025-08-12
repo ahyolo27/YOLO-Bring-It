@@ -29,6 +29,8 @@ public class EmailUtil {
 
         if (type.equals("email/password_reset")) {
             map.put("name", emailMessageDto.getMessage());
+            map.put("token", emailMessageDto.getToken());
+            map.put("email", emailMessageDto.getTo());
         } else if ("email/signup".equals(type)) {
             map.put("code", emailMessageDto.getMessage());
         } else if ("email/signup_confirm".equals(type)) {

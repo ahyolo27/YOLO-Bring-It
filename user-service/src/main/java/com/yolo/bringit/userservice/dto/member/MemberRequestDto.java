@@ -66,6 +66,16 @@ public class MemberRequestDto {
     @Getter
     @NoArgsConstructor
     @AllArgsConstructor
+    public static class NewPassword {
+        private String email;
+        private String token;
+        private String newPassword;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class UpdateFinalScore {
         List<FinalScorePacket> finalScoreList;
     }

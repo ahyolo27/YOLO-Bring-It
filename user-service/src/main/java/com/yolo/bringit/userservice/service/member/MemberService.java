@@ -16,6 +16,7 @@ public interface MemberService {
     Member getByCredentials(final String email, final String password);
     TokenResponseDto.TokenInfo login(MemberRequestDto.Login LoginDto);
     Optional<Member> getMemberByEmailAndName(String email, String name);
+    Optional<Member> getMemberByEmail(String email);
     //    public void encodeExistingPasswords();
     Member updateByMemberUid(Long memberId, MemberRequestDto.UpdateMemberRequestDto newMember) throws Exception;
     List<MemberResponseDto.ScoreInfo> bulkUpdateScore(List<Map<String, Object>> scoreList);
@@ -23,4 +24,5 @@ public interface MemberService {
     Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds);
     MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size);
     String getEquippedCharacterPaths(Long memberId);
+    void resetPassword(Long memberId, String newPassword);
 }
