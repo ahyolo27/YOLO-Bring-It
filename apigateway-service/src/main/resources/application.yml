@@ -43,7 +43,7 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/api/v1/users/(?<segment>.*), /$\{segment}
-
+                - AuthorizationHeaderFilter
             - id: user-service-login
               uri: lb://USER-SERVICE
               predicates:

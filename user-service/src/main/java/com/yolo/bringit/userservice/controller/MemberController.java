@@ -152,7 +152,7 @@ public class MemberController {
             Member member = optionalMember.get();
 
             // redis를 이용해 토큰 생성 -> 3분
-            String prtk = tokenUtil.generate(10);
+            String prtk = tokenUtil.generate(20);
             passwordResetTokenService.writeTokenInfo(member.getPassword(), prtk);
 
             EmailResponseDto.EmailMessage emailMessage = new EmailResponseDto.EmailMessage().builder()
@@ -163,7 +163,7 @@ public class MemberController {
                     .build();
             emailUtil.sendMail(emailMessage, "email/password_reset");
 
-            return responseHandler.success(optionalMember.get());
+            return responseHandler.success();
         } catch (Exception e) {
             e.printStackTrace();
             return responseHandler.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);

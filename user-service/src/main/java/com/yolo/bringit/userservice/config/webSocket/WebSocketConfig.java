@@ -1,6 +1,7 @@
 package com.yolo.bringit.userservice.config.webSocket;
 
 import com.yolo.bringit.userservice.websocket.handler.StompHandler;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -12,6 +13,9 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    @Value("${app.front.url}")
+    private String frontUrl;
+
     private final StompHandler stompHandler;
 
     public WebSocketConfig(@Lazy StompHandler stompHandler) {
@@ -35,7 +39,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-user")
                 // websocket 프로토콜에 대한 요청에 대해서는 별도의 cors 설정 필요
-                .setAllowedOrigins("http://localhost:3000")
+                .setAllowedOrigins(frontUrl)
                 //.setAllowedOrigins("*")
                 // ws://가 아닌 http:// 엔드포인트를 사용할 수 있게 해주는 sockJs 라이브러리(front)를 통한 요청을 허용
                 .withSockJS(); // fallback
