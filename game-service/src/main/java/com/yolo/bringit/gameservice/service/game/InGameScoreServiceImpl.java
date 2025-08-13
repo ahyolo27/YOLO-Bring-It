@@ -416,7 +416,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
                     .build());
         }
 
-        sortScore(1L, roomId);
+        sortScore(4L, roomId);
 
         simpMessagingTemplate.convertAndSend(
                 "/topic/room/" + roomId + "/score",  // 구독 경로 예시

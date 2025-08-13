@@ -103,6 +103,24 @@ public class InGameScoreController {
         return ResponseEntity.ok(result);
     }
 
+    @PostMapping(value = "/drawit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AiResponseDto.PictureSimilarityInfo> drawit(
+            @RequestParam Long roomId,
+            @RequestParam Integer roundIdx,
+            @RequestParam("image") MultipartFile image, // 파일 직접 수신
+            @RequestParam String targetPicture,
+            @RequestParam Long userId
+    ) {
+        AiResponseDto.PictureSimilarityInfo result = aiService.checkPictureSimilarity(
+                roomId,
+                roundIdx,
+                image,
+                userId,
+                targetPicture
+        );
+
+        return ResponseEntity.ok(result);
+    }
 
 
 }

@@ -139,21 +139,19 @@ public class AiService {
             PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(image, targetPicture);
             Map<String, Object> status = objectMapper.readValue(response.getStatus(), Map.class);
 
-            Object resultObj = status.get("result");
-            Object percentObj = status.get("similarity_percent");
+            String resultObj = status.get("result").toString();
+            String percentObj = status.get("similarity_percent").toString();
             String error      = status.get("error") != null ? String.valueOf(status.get("error")) : null;
 
-            String resultJson   = (resultObj   != null) ? objectMapper.writeValueAsString(resultObj)   : null;
-            String percentJson  = (percentObj  != null) ? objectMapper.writeValueAsString(percentObj)  : null;
 
             AiResponseDto.PictureSimilarityInfo.PictureSimilarityInfoBuilder builder =
                     AiResponseDto.PictureSimilarityInfo.builder()
                             .userId(userId)
-                            .result(resultJson)
-                            .similarityPercent(percentJson)
+                            .result(resultObj)
+                            .similarityPercent(percentObj)
                             .error(error);
 
-            if (!"PASS".equalsIgnoreCase(resultJson)) {
+            if (!"PASS".equalsIgnoreCase(resultObj)) {
                 return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
             }
 
@@ -174,8 +172,8 @@ public class AiService {
                     .key("room:" + roomId + ":member:" + userId)
                     .roomId(roomId)
                     .memberId(userId)
-                    .result(resultJson)
-                    .similarity_percent(percentJson)
+                    .result(resultObj)
+                    .similarity_percent(percentObj)
                     .timestamp(LocalDateTime.now())
                     .build();
             drawItRepository.save(drawResult);
