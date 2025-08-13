@@ -1,7 +1,6 @@
 package com.yolo.bringit.gameservice.controller;
 
 import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
-import com.yolo.bringit.gameservice.dto.ai.DetectRequest;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreRequestDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
 import com.yolo.bringit.gameservice.service.ai.AiService;

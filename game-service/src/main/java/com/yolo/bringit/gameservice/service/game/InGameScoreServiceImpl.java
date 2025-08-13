@@ -2,12 +2,14 @@ package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.game.BringIt;
+import com.yolo.bringit.gameservice.domain.game.DrawIt;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
 import com.yolo.bringit.gameservice.domain.ranking.Ranking;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
 import com.yolo.bringit.gameservice.repository.game.BringItRepository;
+import com.yolo.bringit.gameservice.repository.game.DrawItRepository;
 import com.yolo.bringit.gameservice.repository.game.GameRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
 import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
@@ -43,6 +45,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     private final BringItRepository bringItRepository;
     private final GameTimeRepository gameTimeRepository;
     private final SimpMessagingTemplate simpMessagingTemplate;
+    private final DrawItRepository drawItRepository;
 
     @Override
     public void saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
@@ -388,4 +391,40 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         results.forEach(r -> bringItRepository.deleteById(r.getKey()));
     }
 
+    @Override
+    public void DrawitprocessScoring(Long roomId) {
+        List<DrawIt> results = drawItRepository.findByRoomId(roomId);
+
+        // 높은 정확도 순으로 정렬
+        results.sort((a, b) -> a.getSimilarity_percent().compareTo(b.getSimilarity_percent()));
+
+        List<InGameScoreResponseDto.DrawItScoreResult> scoreResults = new ArrayList<>();
+
+        for (int i = 0; i < results.size(); i++) {
+            int score = switch (i) {
+                case 0 -> 15;
+                case 1 -> 10;
+                case 2 -> 5;
+                default -> 0;
+            };
+
+            saveScore(1L, roomId, results.get(i).getMemberId(), score);
+
+            scoreResults.add(InGameScoreResponseDto.DrawItScoreResult.builder()
+                    .memberId(results.get(i).getMemberId())
+                    .similarityPercent(results.get(i).getSimilarity_percent())
+                    .score(score)
+                    .build());
+        }
+
+        sortScore(1L, roomId);
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                scoreResults
+        );
+
+        // 점수 계산 후 Redis 데이터 삭제
+        results.forEach(r -> drawItRepository.deleteById(r.getKey()));
+    }
 }

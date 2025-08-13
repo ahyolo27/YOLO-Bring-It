@@ -3,22 +3,22 @@ package com.yolo.bringit.gameservice.service.ai;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yolo.bringit.gameservice.client.AiClient;
 import com.yolo.bringit.gameservice.domain.game.BringIt;
+import com.yolo.bringit.gameservice.domain.game.DrawIt;
 import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
 import com.yolo.bringit.gameservice.repository.game.BringItRepository;
+import com.yolo.bringit.gameservice.repository.game.DrawItRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.service.game.GameTimeService;
 import com.yolo.bringit.gameservice.service.game.InGameScoreService;
 import com.yolo.bringit.gameservice.domain.file.YoloFile;
 import com.yolo.bringit.gameservice.util.S3UploaderUtil;
-import face_analysis.FaceAnalysis;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import object_detect.ObjectDetection;
-import picture_similar.PictureSimilar;
-import voice_grade.VoiceGrade;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import picture_similar.PictureSimilar;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -35,6 +35,7 @@ public class AiService {
     private final RoomMemberRepository roomMemberRepository;
     private final InGameScoreService inGameScoreService;
     private final GameTimeService gameTimeService;
+    private final DrawItRepository drawItRepository;
 
     public AiResponseDto.ObjectDetectionInfo detectObject(
             Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetItem
@@ -125,26 +126,74 @@ public class AiService {
         }
     }
 
-    public AiResponseDto.PictureSimilarityInfo checkPictureSimilarity(Long roomId, Integer roundIdx, String imagePath, Long userId, String targetPicture) {
+    */
+
+    public AiResponseDto.PictureSimilarityInfo checkPictureSimilarity(Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetPicture) {
         try {
-            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(imagePath, targetPicture);
+            PictureSimilar.CheckSimilarityResponse response = aiClient.checkSimilarity(image, targetPicture);
+            Map<String, Object> status = objectMapper.readValue(response.getStatus(), Map.class);
 
-            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
-            JsonObject result = status.getAsJsonObject("result");
-            JsonObject similarityPercent = status.getAsJsonObject("similarity_percent");
+            Object resultObj = status.get("result");
+            Object percentObj = status.get("similarity_percent");
+            String error      = status.get("error") != null ? String.valueOf(status.get("error")) : null;
 
-            return AiResponseDto.PictureSimilarityInfo.builder()
-                    .userId(userId)
-                    .result(result == null ? null : result.toString())
-                    .similarityPercent(similarityPercent == null ? null : similarityPercent.toString())
+            String resultJson   = (resultObj   != null) ? objectMapper.writeValueAsString(resultObj)   : null;
+            String percentJson  = (percentObj  != null) ? objectMapper.writeValueAsString(percentObj)  : null;
+
+            AiResponseDto.PictureSimilarityInfo.PictureSimilarityInfoBuilder builder =
+                    AiResponseDto.PictureSimilarityInfo.builder()
+                            .userId(userId)
+                            .result(resultJson)
+                            .similarityPercent(percentJson)
+                            .error(error);
+
+            if (!"PASS".equalsIgnoreCase(resultJson)) {
+                return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
+            }
+
+            GameTime gameTime = gameTimeService.get(roomId, roundIdx);
+//            if (gameTime == null) {
+//                return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
+//            }
+
+            Long now = System.currentTimeMillis();
+//            if (now < gameTime.getStartAt() || now > gameTime.getEndAt()) {
+//                return builder.error("FAIL: 제한시간 외 제출입니다.").build();
+//            }
+
+            YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
+            log.info("S3 업로드 성공 (DrawIt): {}", yoloFile.getPath());
+
+            DrawIt drawResult = DrawIt.builder()
+                    .key("room:" + roomId + ":member:" + userId)
+                    .roomId(roomId)
+                    .memberId(userId)
+                    .result(resultJson)
+                    .similarity_percent(percentJson)
+                    .timestamp(LocalDateTime.now())
                     .build();
+            drawItRepository.save(drawResult);
+
+            long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
+            long submittedMembers = drawItRepository.findByRoomId(roomId).size();
+            if (submittedMembers == totalMembers) {
+                inGameScoreService.DrawitprocessScoring(roomId);
+            }
+
+            // TODO: 스케줄링으로 timeout 시 DrawitprocessScoring 호출
+            return builder.build();
         } catch (Exception e) {
+            log.error("check picture similar error: {}", e.getMessage());
+
             return AiResponseDto.PictureSimilarityInfo.builder()
                     .userId(userId)
-                    .error("Error in picture similarity: " + e.getMessage())
+                    .result("FAIL")
+                    .error("gRPC 호출 또는 S3 업로드 실패: " + e.getMessage())
                     .build();
         }
     }
+
+    /*
 
     public AiResponseDto.VoiceGradeInfo checkVoiceSimilarity(Long roomId, Integer roundIdx, String targetAudioPath, String userAudioPath, Long userId, String language) {
         try {

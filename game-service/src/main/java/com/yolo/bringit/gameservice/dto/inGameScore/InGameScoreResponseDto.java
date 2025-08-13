@@ -26,4 +26,14 @@ public class InGameScoreResponseDto {
         private Long memberId;
         private int score;
     }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class DrawItScoreResult {
+        private Long memberId;
+        private String similarityPercent;
+        private int score;
+    }
 }
