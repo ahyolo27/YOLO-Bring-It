@@ -106,6 +106,10 @@ eureka:
     service-url:
       defaultZone: http://127.0.0.1:8761/eureka
 
+app:
+  front:
+    url: http://localhost:63342,http://localhost:3000,https://i13c207.p.ssafy.io,https://www.i13c207.p.ssafy.io,http://192.168.0.62:3000
+
 # S3/R2
 aws:
   s3:

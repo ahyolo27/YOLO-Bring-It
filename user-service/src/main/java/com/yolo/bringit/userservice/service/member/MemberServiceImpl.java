@@ -120,6 +120,11 @@ public class MemberServiceImpl implements MemberService {
         Authentication authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken); // 실제 검증
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateTokens(authentication);
 
+        String char2dpath = getEquipped2dCharacterPath(member.getMemberUid());
+        String char3dpath = getEquipped3dCharacterPath(member.getMemberUid());
+        String badgename = getEquippedBadgeName(member.getMemberUid());
+        String titlepath = getEquippedTitlePath(member.getMemberUid());
+
         tokenInfo.setMemberInfo(MemberResponseDto.MemberInfo.builder()
                 .memberUid(member.getMemberUid())
                 .name(member.getName())
@@ -135,6 +140,10 @@ public class MemberServiceImpl implements MemberService {
                 .secondWinCnt(member.getSecondWinCnt())
                 .thirdWinCnt(member.getThirdWinCnt())
                 .playCnt(member.getPlayCnt())
+                .char2dpath(char2dpath)
+                .char3dpath(char3dpath)
+                .badgename(badgename)
+                .titlepath(titlepath)
                 .build());
 
         refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());
@@ -145,6 +154,8 @@ public class MemberServiceImpl implements MemberService {
         return tokenInfo;
     }
 
+    @Override
+    @Transactional
     public Member updateByMemberUid(Long memberId, MemberRequestDto.UpdateMemberRequestDto newMember) throws Exception {
         return memberRepository.findByMemberUid(memberId)
                 .map(member -> {
@@ -243,6 +254,13 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
+    public Optional<Member> getMemberByEmail(String email) {
+        return memberRepository.findByEmail(email);
+    }
+
+    @Override
+    @Transactional
     public List<MemberResponseDto.MemberInfoWithUid> searchMemberByNickname(String keyword) {
         List<Member> members = memberRepository.findByNicknameContaining(keyword);
 
@@ -258,6 +276,7 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
     public Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds) {
         List<Member> members = memberRepository.findByMemberUidInAndIsDeletedFalse(memberIds);
 
@@ -276,6 +295,7 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
     public MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size) {
         // 전체 랭킹 정보 조회
         List<Member> allMembers = memberRepository.findByIsDeletedFalseOrderByScoreDesc();
@@ -339,5 +359,12 @@ public class MemberServiceImpl implements MemberService {
 
     public String getEquippedTitlePath(Long memberId) {
         return itemMemberRepository.findEquippedTitleItemPath(memberId);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(Long memberId, String newPassword) {
+        itemMemberRepository.findById(memberId).ifPresent(itemMember ->
+                itemMember.getMember().changePassword(newPassword));
     }
 }
