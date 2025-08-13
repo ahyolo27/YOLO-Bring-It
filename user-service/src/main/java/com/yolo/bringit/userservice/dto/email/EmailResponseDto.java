@@ -14,5 +14,6 @@ public class EmailResponseDto {
         private String to;
         private String subject;
         private String message;
+        private String token;
     }
 }

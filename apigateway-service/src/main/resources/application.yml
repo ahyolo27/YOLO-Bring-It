@@ -43,7 +43,7 @@ spring:
               filters:
                 - RemoveRequestHeader=Cookie
                 - RewritePath=/api/v1/users/(?<segment>.*), /$\{segment}
-
+                - AuthorizationHeaderFilter
             - id: user-service-login
               uri: lb://USER-SERVICE
               predicates:
@@ -265,7 +265,7 @@ spring:
 
 app:
   front:
-    url: https://i13c207.p.ssafy.io,https://www.i13c207.p.ssafy.io,http://localhost:3000
+    url: https://i13c207.p.ssafy.io,https://www.i13c207.p.ssafy.io,http://localhost:3000,http://localhost:63342,http://192.168.0.62:3000
 
 springdoc:
   swagger-ui:

@@ -1,13 +1,16 @@
 package com.yolo.bringit.userservice.controller;
 
 import com.yolo.bringit.userservice.domain.member.Member;
+import com.yolo.bringit.userservice.domain.password.PasswordResetToken;
 import com.yolo.bringit.userservice.dto.email.EmailResponseDto;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.service.member.MemberService;
 import com.yolo.bringit.userservice.service.member.OnlineMemberService;
+import com.yolo.bringit.userservice.service.password.PasswordResetTokenService;
 import com.yolo.bringit.userservice.util.EmailUtil;
 import com.yolo.bringit.userservice.util.ResponseHandler;
+import com.yolo.bringit.userservice.util.TokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,9 +35,11 @@ import java.util.stream.Collectors;
 public class MemberController {
     private final Environment env;
     private final MemberService memberService;
+    private final PasswordResetTokenService passwordResetTokenService;
 
     private final ResponseHandler responseHandler;
     private final EmailUtil emailUtil;
+    private final TokenUtil tokenUtil;
     private final OnlineMemberService onlineMemberService;
 
     @Operation(summary = "상태 체크", description = "서버가 살아있는지 확인합니다.")
@@ -111,7 +116,6 @@ public class MemberController {
         }
     }
 
-
     @Operation(summary = "전체점수", description = "전체 점수를 제공합니다")
     @GetMapping("/rankings/total")
     public ResponseEntity<?> getTotalRanking(
@@ -153,16 +157,45 @@ public class MemberController {
             // 해당 멤버가 존재함 -> 비밀번호 초기화 이메일을 보냄
             Member member = optionalMember.get();
 
+            // redis를 이용해 토큰 생성 -> 3분
+            String prtk = tokenUtil.generate(20);
+            passwordResetTokenService.writeTokenInfo(member.getPassword(), prtk);
+
             EmailResponseDto.EmailMessage emailMessage = new EmailResponseDto.EmailMessage().builder()
                     .to(member.getEmail())
                     .message(member.getName())
                     .subject("[Yolo Bring It] 비밀번호 재설정 요청")
+                    .token(prtk)
                     .build();
             emailUtil.sendMail(emailMessage, "email/password_reset");
 
-            return responseHandler.success(optionalMember.get());
+            return responseHandler.success();
         } catch (Exception e) {
             e.printStackTrace();
+            return responseHandler.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Operation(summary = "새 비밀번호 생성", description = "새로운 비밀번호를 생성합니다.")
+    @PostMapping("/new-password")
+    @ResponseBody
+    public ResponseEntity<?> generateNewPassword(@RequestBody MemberRequestDto.NewPassword newPassword) {
+        try {
+            PasswordResetToken passwordResetToken = passwordResetTokenService.getPasswordResetToken(newPassword.getToken())
+                    .orElseThrow(
+                            () -> new RuntimeException("해당 토큰이 없습니다.")
+                    );
+
+            // 패스워드 리셋 가능한 상태
+            Member member = memberService.getMemberByEmail(newPassword.getEmail()).orElseThrow(
+                    () -> new RuntimeException("해당 유저가 없습니다.")
+            );
+
+            // 패스워드 변경
+            memberService.resetPassword(member.getMemberUid(), passwordResetToken.getPasswordResetToken());
+
+            return responseHandler.success();
+        } catch (Exception e) {
             return responseHandler.fail("server error", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

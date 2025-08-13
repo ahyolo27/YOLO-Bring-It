@@ -154,6 +154,8 @@ public class MemberServiceImpl implements MemberService {
         return tokenInfo;
     }
 
+    @Override
+    @Transactional
     public Member updateByMemberUid(Long memberId, MemberRequestDto.UpdateMemberRequestDto newMember) throws Exception {
         return memberRepository.findByMemberUid(memberId)
                 .map(member -> {
@@ -252,6 +254,13 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
+    public Optional<Member> getMemberByEmail(String email) {
+        return memberRepository.findByEmail(email);
+    }
+
+    @Override
+    @Transactional
     public List<MemberResponseDto.MemberInfoWithUid> searchMemberByNickname(String keyword) {
         List<Member> members = memberRepository.findByNicknameContaining(keyword);
 
@@ -267,6 +276,7 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
     public Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds) {
         List<Member> members = memberRepository.findByMemberUidInAndIsDeletedFalse(memberIds);
 
@@ -285,6 +295,7 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional
     public MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size) {
         // 전체 랭킹 정보 조회
         List<Member> allMembers = memberRepository.findByIsDeletedFalseOrderByScoreDesc();
@@ -348,5 +359,12 @@ public class MemberServiceImpl implements MemberService {
 
     public String getEquippedTitlePath(Long memberId) {
         return itemMemberRepository.findEquippedTitleItemPath(memberId);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(Long memberId, String newPassword) {
+        itemMemberRepository.findById(memberId).ifPresent(itemMember ->
+                itemMember.getMember().changePassword(newPassword));
     }
 }

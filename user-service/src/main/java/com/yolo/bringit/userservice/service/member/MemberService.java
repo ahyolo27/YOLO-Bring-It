@@ -16,12 +16,14 @@ public interface MemberService {
     Member getByCredentials(final String email, final String password);
     TokenResponseDto.TokenInfo login(MemberRequestDto.Login LoginDto);
     Optional<Member> getMemberByEmailAndName(String email, String name);
+    Optional<Member> getMemberByEmail(String email);
     //    public void encodeExistingPasswords();
     Member updateByMemberUid(Long memberId, MemberRequestDto.UpdateMemberRequestDto newMember) throws Exception;
     List<MemberResponseDto.ScoreInfo> bulkUpdateScore(List<Map<String, Object>> scoreList);
     List<MemberResponseDto.MemberInfoWithUid> searchMemberByNickname(String keyword);
     Map<Long, MemberResponseDto.MemberSimpleInfo> getActiveMemberInfoMap(List<Long> memberIds);
     MemberResponseDto.GameRankingPage getTotalRankings(Long userId, int page, int size);
+    void resetPassword(Long memberId, String newPassword);
     String getEquipped2dCharacterPath(Long memberId);
     String getEquipped3dCharacterPath(Long memberId);
     String getEquippedBadgeName(Long memberId);

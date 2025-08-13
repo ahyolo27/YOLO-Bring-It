@@ -56,6 +56,11 @@ public class RoomServiceImpl implements RoomService {
         for (Room room : joinableRooms) {
             List<RoomMember> members = roomToMembers.getOrDefault(room, List.of());
 
+            // 내가 같은 방에 들어가 있는 경우 pass
+            if (members.stream().filter(m -> m.getUserId() == userId).count() > 0) {
+                continue;
+            }
+
             // 6명 초과 , 차단한 사람이 있으면 패스
             if (members.size() >= 6 || members.stream().anyMatch(m -> blockedIds.contains(m.getUserId())))
                 continue;
@@ -182,9 +187,9 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 방을 찾을 수 없습니다."));
 
         List<RoomMember> roomMemberList = roomMemberRepository.findAllByRoom(room);
-        if (room.getRoomType().equals("random")) {
+        /*if (room.getRoomType().equals("random")) {
             if (roomMemberList.size() != 6) throw new IllegalArgumentException("6명이 되기 전까지는 게임을 시작할 수 없습니다.");
-        }
+        }*/
 //        else {
 //            if (roomMemberList.size() == 1) throw new IllegalArgumentException("2명 이상이 되어야 게임을 시작할 수 있습니다.");
 //        }

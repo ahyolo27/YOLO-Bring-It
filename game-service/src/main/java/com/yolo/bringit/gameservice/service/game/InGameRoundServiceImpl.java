@@ -3,6 +3,7 @@ package com.yolo.bringit.gameservice.service.game;
 import com.yolo.bringit.gameservice.domain.game.Game;
 import com.yolo.bringit.gameservice.domain.game.InGameRound;
 import com.yolo.bringit.gameservice.domain.room.Room;
+import com.yolo.bringit.gameservice.dto.game.GameResponseDto;
 import com.yolo.bringit.gameservice.repository.game.GameRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameRoundRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
@@ -10,10 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -22,6 +20,7 @@ public class InGameRoundServiceImpl implements InGameRoundService {
     private final InGameRoundRepository inGameRoundRepository;
     private final GameRepository gameRepository;
     private final RoomRepository roomRepository;
+    private final GameService gameService;
 
     @Override
     public void createGameRounds(Long roomId) {
@@ -45,12 +44,25 @@ public class InGameRoundServiceImpl implements InGameRoundService {
     }
 
     @Override
-    public Game getGameByRound(Long roomId, Integer roundIdx) {
+    public GameResponseDto.GameRoundInfo getGameByRound(Long roomId, Integer roundIdx) {
         String id = roomId+":"+roundIdx;
         Long gameCode = inGameRoundRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("게임 라운드가 존재하지 않습니다.")).getGameCode();
         Game game = gameRepository.findByGameCode(gameCode)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 게임입니다."));
-        return game;
+
+        Map <String, String> keywords = new HashMap<>();
+        keywords = switch (gameCode.toString()) {
+            case "1", "2", "4" -> gameService.getKeyword(gameCode);
+            case "3" -> gameService.getRGB();
+            default -> keywords;
+        };
+
+        return GameResponseDto.GameRoundInfo.builder()
+                .gameCode(game.getGameCode())
+                .gameName(game.getName())
+                .gameDescription(game.getDescription())
+                .keywords(keywords)
+                .build();
     }
 }
