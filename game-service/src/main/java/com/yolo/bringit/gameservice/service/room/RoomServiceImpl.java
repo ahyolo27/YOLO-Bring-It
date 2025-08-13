@@ -99,6 +99,13 @@ public class RoomServiceImpl implements RoomService {
                 .isReady(false)
                 .build();
         roomMemberRepository.save(newRoomMember);
+
+        ClientResponseDto.MemberSimpleInfo me = circuitBreaker.run(
+                () -> userServiceClient.getActiveMemberInfoMap(List.of(userId)).getData().get(userId),
+                t -> null
+        );
+        broadcastJoined(newRoom.getRoomUid(), userId, me != null ? me.getNickname() : null);
+        broadcastRoster(newRoom.getRoomUid());
         return newRoom;
     }
 
@@ -127,7 +134,7 @@ public class RoomServiceImpl implements RoomService {
         CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
         Map<Long, ClientResponseDto.MemberSimpleInfo> infoMap = circuitBreaker.run(() ->
                         userServiceClient.getActiveMemberInfoMap(Arrays.asList(senderId, receiverId)).getData(),
-                        throwable -> new HashMap<>());
+                throwable -> new HashMap<>());
 
         ClientResponseDto.MemberSimpleInfo sender = infoMap.get(senderId);
         ClientResponseDto.MemberSimpleInfo receiver = infoMap.get(receiverId);

@@ -4,7 +4,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.yolo.bringit.gameservice.client.AiClient;
+import com.yolo.bringit.gameservice.domain.game.BringIt;
+import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
+import com.yolo.bringit.gameservice.repository.game.BringItRepository;
+import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.service.game.GameTimeService;
+import com.yolo.bringit.gameservice.service.game.InGameScoreService;
 import face_analysis.FaceAnalysis;
 import com.google.gson.JsonParser;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +19,7 @@ import org.springframework.stereotype.Service;
 import picture_similar.PictureSimilar;
 import voice_grade.VoiceGrade;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -22,6 +29,10 @@ import java.util.stream.StreamSupport;
 public class AiService {
 
     private final AiClient aiClient;
+    private final BringItRepository bringItRepository;
+    private final RoomMemberRepository roomMemberRepository;
+    private final InGameScoreService inGameScoreService;
+    private final GameTimeService gameTimeService;
 
     public AiResponseDto.ObjectDetectionInfo detectObject(Long roomId, Integer roundIdx, String imagePath, Long userId, String targetItem) {
         try {
@@ -29,10 +40,57 @@ public class AiService {
 
             JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
             JsonObject result = status.getAsJsonObject("result");
+            String resultStr = (result == null ? null : result.toString());
+
+            if (!"PASS".equalsIgnoreCase(resultStr)) {
+                return AiResponseDto.ObjectDetectionInfo.builder()
+                        .userId(userId)
+                        .result(resultStr)
+                        .error("FAIL: 실패 처리된 이미지입니다.")
+                        .build();
+            }
+
+            GameTime gameTime = gameTimeService.get(roomId, 1L);
+            if (gameTime == null) {
+                return AiResponseDto.ObjectDetectionInfo.builder()
+                        .userId(userId)
+                        .result(resultStr)
+                        .error("FAIL: GameTime이 존재하지 않습니다.")
+                        .build();
+            }
+
+            LocalDateTime now = LocalDateTime.now();
+            if (now.isBefore(gameTime.getStartTime()) || now.isAfter(gameTime.getEndTime())) {
+                return AiResponseDto.ObjectDetectionInfo.builder()
+                        .userId(userId)
+                        .result(resultStr)
+                        .error("FAIL: 제한시간 내에 존재하지 않습니다.")
+                        .build();
+            }
+
+            BringIt detectionResult = BringIt.builder()
+                    .key("room:" + roomId + ":member:" + userId)
+                    .roomId(roomId)
+                    .memberId(userId)
+                    .result(resultStr)
+                    .timestamp(LocalDateTime.now())
+                    .build();
+
+
+            bringItRepository.save(detectionResult);
+
+            long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
+            long submittedMembers = bringItRepository.findByRoomId(roomId).size();
+
+            if (submittedMembers == totalMembers) {
+                inGameScoreService.BringitprocessScoring(roomId);
+            }
+
+            //TODO. 스케줄링으로 timeout시 BringitprocessScoring(roomId) 호출
 
             return AiResponseDto.ObjectDetectionInfo.builder()
                     .userId(userId)
-                    .result(result == null ? null : result.toString())
+                    .result(resultStr)
                     .build();
         } catch (Exception e) {
             return AiResponseDto.ObjectDetectionInfo.builder()

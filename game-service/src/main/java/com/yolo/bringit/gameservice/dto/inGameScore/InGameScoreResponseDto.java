@@ -17,4 +17,13 @@ public class InGameScoreResponseDto {
         private int rank;
         private int totalScore;
     }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class BringItScoreResult {
+        private Long memberId;
+        private int score;
+    }
 }

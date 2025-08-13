@@ -1,10 +1,12 @@
 package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.domain.game.Game;
+import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.domain.game.InGameRound;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.dto.game.GameResponseDto;
 import com.yolo.bringit.gameservice.repository.game.GameRepository;
+import com.yolo.bringit.gameservice.repository.game.GameTimeRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameRoundRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import lombok.RequiredArgsConstructor;

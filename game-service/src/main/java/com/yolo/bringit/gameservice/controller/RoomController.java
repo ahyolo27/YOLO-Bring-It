@@ -37,41 +37,40 @@ public class RoomController {
     private final CircuitBreakerFactory circuitBreakerFactory;
     private final RoomMemberRepository roomMemberRepository;
 
-    @Operation(summary="게임방을 생성/매칭 합니다", description = "게임방을 생성합니다.")
+    @Operation(summary = "게임방을 생성/매칭 합니다", description = "게임방을 생성합니다.")
     @PostMapping
     public ResponseEntity<?> matchRoom(@RequestBody RoomRequestDto.CreateRoom createRoom,
                                        @RequestHeader("X-MEMBER-UID") Long userId) {
-       try {
-           Room room = null;
+        try {
+            Room room = null;
 
-           if(createRoom.getRoomType().equals("random")) { // 랜덤한 방 생성
-               room = roomService.matchRandom(userId);
-           }
-           else { // 커스텀 방 생성
-               room = roomService.createCustom(createRoom, userId);
-           }
+            if (createRoom.getRoomType().equals("random")) { // 랜덤한 방 생성
+                room = roomService.matchRandom(userId);
+            } else { // 커스텀 방 생성
+                room = roomService.createCustom(createRoom, userId);
+            }
 
-           if (room != null) {
-               Room currentRoom = room;
-               CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
-               ClientResponseDto.MemberInfo memberInfo = circuitBreaker.run(() -> userServiceClient.getMember(currentRoom.getManagerId()).getData(),
-                       throwable -> ClientResponseDto.MemberInfo.builder().build());
+            if (room != null) {
+                Room currentRoom = room;
+                CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
+                ClientResponseDto.MemberInfo memberInfo = circuitBreaker.run(() -> userServiceClient.getMember(currentRoom.getManagerId()).getData(),
+                        throwable -> ClientResponseDto.MemberInfo.builder().build());
 
-               return responseHandler.success(RoomResponseDto.RoomInfo.builder()
-                       .roomUid(currentRoom.getRoomUid())
-                       .roomType(currentRoom.getRoomType())
-                       .roundNum(currentRoom.getRoundNum())
-                       .isJoinable(currentRoom.getIsJoinable())
-                       .managerNickname(memberInfo.getNickname())
-                       .build());
-           } else {
-               log.error("게임방 생성 실패");
-               return responseHandler.fail("게임방 생성 요청 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
-           }
-       } catch (Exception e) {
-           log.error("게임방 생성 실패", e);
-           return responseHandler.fail("게임방 생성 요청 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
-       }
+                return responseHandler.success(RoomResponseDto.RoomInfo.builder()
+                        .roomUid(currentRoom.getRoomUid())
+                        .roomType(currentRoom.getRoomType())
+                        .roundNum(currentRoom.getRoundNum())
+                        .isJoinable(currentRoom.getIsJoinable())
+                        .managerNickname(memberInfo.getNickname())
+                        .build());
+            } else {
+                log.error("게임방 생성 실패");
+                return responseHandler.fail("게임방 생성 요청 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        } catch (Exception e) {
+            log.error("게임방 생성 실패", e);
+            return responseHandler.fail("게임방 생성 요청 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
     @Operation(summary = "게임 초대 요청", description = "게임 초대 요청을 보냅니다.")
@@ -159,7 +158,5 @@ public class RoomController {
 
         return ResponseEntity.ok(RoomRequestDto.RoomRosterDto.builder().roomId(roomId).members(roster).build());
     }
-
-
 
 }
