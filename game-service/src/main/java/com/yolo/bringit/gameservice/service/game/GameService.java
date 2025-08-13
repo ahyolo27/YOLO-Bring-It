@@ -5,7 +5,7 @@ import java.util.Map;
 public interface GameService {
 
     /* 게임 시작 소켓 */
-    void gameStartSocket(Long roomId, Integer roundIdx, Long gameCode);
+    void gameStartSocket(Long roomId, Integer roundIdx, Long gameCode, Map<String, String> keywords);
     /* 게임 종료 소켓 */
     void gameEndSocket(Long roomId, Integer roundIdx, Long gameCode);
 

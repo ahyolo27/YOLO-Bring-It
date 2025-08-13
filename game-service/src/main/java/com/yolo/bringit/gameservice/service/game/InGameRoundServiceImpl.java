@@ -59,18 +59,10 @@ public class InGameRoundServiceImpl implements InGameRoundService {
         Game game = gameRepository.findByGameCode(gameCode)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 게임입니다."));
 
-        Map <String, String> keywords = new HashMap<>();
-        keywords = switch (gameCode.toString()) {
-            case "1", "2", "4" -> gameService.getKeyword(gameCode);
-            case "3" -> gameService.getRGB();
-            default -> keywords;
-        };
-
         return GameResponseDto.GameRoundInfo.builder()
                 .gameCode(game.getGameCode())
                 .gameName(game.getName())
                 .gameDescription(game.getDescription())
-                .keywords(keywords)
                 .build();
     }
 }

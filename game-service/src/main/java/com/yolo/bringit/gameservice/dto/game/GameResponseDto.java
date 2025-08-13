@@ -14,6 +14,5 @@ public class GameResponseDto {
         private Long gameCode;
         private String gameName;
         private String gameDescription;
-        private Map<String, String> keywords;
     }
 }
