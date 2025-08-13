@@ -71,7 +71,7 @@ public class RoomServiceImpl implements RoomService {
                     .userId(userId)
                     .isReady(false)
                     .build();
-            roomMemberRepository.save(newRoomMember);
+            roomMemberRepository.saveAndFlush(newRoomMember);
 
             // 저장 후 참가 브로드캐스트
             ClientResponseDto.MemberSimpleInfo me = circuitBreaker.run(
