@@ -41,6 +41,9 @@ dependencies {
     // validation
     implementation 'jakarta.validation:jakarta.validation-api:3.1.1'
 
+    implementation 'com.drewnoakes:metadata-extractor:2.19.0' // EXIF 처리
+    implementation 'org.imgscalr:imgscalr-lib:4.2' // 이미지 리사이징
+
     // kafka
     implementation 'org.springframework.kafka:spring-kafka'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
@@ -98,6 +101,9 @@ dependencies {
     // zipkin
     implementation 'io.micrometer:micrometer-tracing-bridge-brave'
     implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
+
+    // s3
+    implementation 'com.amazonaws:aws-java-sdk-s3:1.12.730'
 
     // livekit
     implementation 'io.livekit:livekit-server:0.10.0'

@@ -7,7 +7,7 @@ service FaceAnalysisService {
 }
 
 message AnalyzeEmotionRequest {
-  string image_base64 = 1;
+  bytes image_data = 1;
   string do_emotion = 2;
 }
 
