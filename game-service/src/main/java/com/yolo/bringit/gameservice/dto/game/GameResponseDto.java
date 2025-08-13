@@ -8,6 +8,7 @@ import java.util.Map;
 @Getter
 public class GameResponseDto {
 
+    @Getter
     @Builder
     public static class GameRoundInfo{
         private Long gameCode;
