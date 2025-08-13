@@ -1,8 +1,6 @@
 package com.yolo.bringit.gameservice.service.ai;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yolo.bringit.gameservice.client.AiClient;
 import com.yolo.bringit.gameservice.domain.game.BringIt;
 import com.yolo.bringit.gameservice.domain.game.GameTime;
@@ -11,95 +9,95 @@ import com.yolo.bringit.gameservice.repository.game.BringItRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.service.game.GameTimeService;
 import com.yolo.bringit.gameservice.service.game.InGameScoreService;
+import com.yolo.bringit.gameservice.domain.file.YoloFile;
+import com.yolo.bringit.userservice.util.S3UploaderUtil;
 import face_analysis.FaceAnalysis;
-import com.google.gson.JsonParser;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import object_detect.ObjectDetection;
-import org.springframework.stereotype.Service;
 import picture_similar.PictureSimilar;
 import voice_grade.VoiceGrade;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
+import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AiService {
 
     private final AiClient aiClient;
+    private final S3UploaderUtil s3UploaderUtil;
+    private final ObjectMapper objectMapper;
     private final BringItRepository bringItRepository;
     private final RoomMemberRepository roomMemberRepository;
     private final InGameScoreService inGameScoreService;
     private final GameTimeService gameTimeService;
 
-    public AiResponseDto.ObjectDetectionInfo detectObject(Long roomId, Integer roundIdx, String imagePath, Long userId, String targetItem) {
+    public AiResponseDto.ObjectDetectionInfo detectObject(
+            Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetItem
+    ) {
         try {
-            ObjectDetection.DetectResponse response = aiClient.detectObject(imagePath, targetItem);
+            ObjectDetection.DetectResponse response = aiClient.detectObject(image, targetItem);
+            Map<String, Object> status = objectMapper.readValue(response.getStatus(), Map.class);
+            String result = (String) status.get("result");
+            String error = (String) status.get("error");
 
-            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
-            JsonObject result = status.getAsJsonObject("result");
-            String resultStr = (result == null ? null : result.toString());
+            AiResponseDto.ObjectDetectionInfo.ObjectDetectionInfoBuilder builder = AiResponseDto.ObjectDetectionInfo.builder()
+                    .userId(userId)
+                    .result(result)
+                    .error(error);
 
-            if (!"PASS".equalsIgnoreCase(resultStr)) {
-                return AiResponseDto.ObjectDetectionInfo.builder()
-                        .userId(userId)
-                        .result(resultStr)
-                        .error("FAIL: 실패 처리된 이미지입니다.")
-                        .build();
+            if (!"PASS".equalsIgnoreCase(result)) {
+                return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
             }
 
+            // 게임 시간 검증
             GameTime gameTime = gameTimeService.get(roomId, 1L);
             if (gameTime == null) {
-                return AiResponseDto.ObjectDetectionInfo.builder()
-                        .userId(userId)
-                        .result(resultStr)
-                        .error("FAIL: GameTime이 존재하지 않습니다.")
-                        .build();
+                return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
             }
 
             LocalDateTime now = LocalDateTime.now();
             if (now.isBefore(gameTime.getStartTime()) || now.isAfter(gameTime.getEndTime())) {
-                return AiResponseDto.ObjectDetectionInfo.builder()
-                        .userId(userId)
-                        .result(resultStr)
-                        .error("FAIL: 제한시간 내에 존재하지 않습니다.")
-                        .build();
+                return builder.error("FAIL: 제한시간 내에 존재하지 않습니다.").build();
             }
 
+            // S3 업로드
+            YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
+            log.info("S3 업로드 성공: {}", yoloFile.getPath());
+
+            // 게임 결과 저장
             BringIt detectionResult = BringIt.builder()
                     .key("room:" + roomId + ":member:" + userId)
                     .roomId(roomId)
                     .memberId(userId)
-                    .result(resultStr)
+                    .result(result)
                     .timestamp(LocalDateTime.now())
                     .build();
-
-
             bringItRepository.save(detectionResult);
 
+            // 스코어링
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
             long submittedMembers = bringItRepository.findByRoomId(roomId).size();
-
             if (submittedMembers == totalMembers) {
                 inGameScoreService.BringitprocessScoring(roomId);
             }
 
-            //TODO. 스케줄링으로 timeout시 BringitprocessScoring(roomId) 호출
-
-            return AiResponseDto.ObjectDetectionInfo.builder()
-                    .userId(userId)
-                    .result(resultStr)
-                    .build();
+            // TODO: 스케줄링으로 timeout 시 BringitprocessScoring 호출
+            return builder.build();
         } catch (Exception e) {
+            log.error("Object detection error: {}", e.getMessage());
             return AiResponseDto.ObjectDetectionInfo.builder()
                     .userId(userId)
-                    .error("Error in object detection: " + e.getMessage())
+                    .result("FAIL")
+                    .error("gRPC 호출 또는 S3 업로드 실패: " + e.getMessage())
                     .build();
         }
     }
-
+/*
     public AiResponseDto.FaceAnalysisInfo analyzeFaceEmotion(Long roomId, Integer roundIdx, String imagePath, Long userId, String doEmotion) {
         try {
             FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, doEmotion);
@@ -176,4 +174,6 @@ public class AiService {
                     .build();
         }
     }
+
+ */
 }

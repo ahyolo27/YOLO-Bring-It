@@ -7,7 +7,7 @@ service PictureSimilarService {
 }
 
 message CheckSimilarityRequest {
-  string image_base64 = 1;
+  bytes image_data = 1;
   string target_picture = 2;
 }
 
