@@ -8,6 +8,7 @@ import com.yolo.bringit.userservice.dto.stomp.StompDto;
 import com.yolo.bringit.userservice.repository.achievement.AchievementRepository;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.service.achievement.AchievementService;
+import com.yolo.bringit.userservice.service.achievement.AchievementTxService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -24,6 +25,7 @@ public class UserEventHandler {
     private final MemberRepository memberRepository;
     private final AchievementRepository achievementRepository;
     private final AchievementService achievementService;
+    private final AchievementTxService achievementTxService;
 
     private final SimpMessagingTemplate simpMessagingTemplate;
 
@@ -60,11 +62,11 @@ public class UserEventHandler {
             Achievement achievement = achievementRepository.findById(event.getAchievementId())
                     .orElseThrow(() -> new NoSuchElementException("해당 업적을 찾을 수 없습니다: " + event.getAchievementId()));
 
-            achievementService.acquireAchievements(member, event.getAchievementId());
+            achievementTxService.acquireAchievements(member, event.getAchievementId());
             log.info("{} users earned achievement.", event.getUserId());
 
             simpMessagingTemplate.convertAndSend(
-                    "/topic/achievement/" + event.getAchievementId() + "/get",
+                    "/topic/achievement/" + event.getUserId(),
                     StompDto.AchievementNotificationDto.builder()
                                     .memberId(event.getUserId())
                                     .achievementId(event.getAchievementId())

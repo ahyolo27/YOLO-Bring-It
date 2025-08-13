@@ -35,15 +35,15 @@ public class AchievementController {
             return responseHandler.fail("업적 조회 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-    @PostMapping("/{achievement-id}")
-    public ResponseEntity<?> acquireAchievements(@AuthenticationPrincipal Member member,
-                                                 @PathVariable("achievement-id") Long achievementId) {
-        try {
-            achievementService.acquireAchievements(member, achievementId);
-            return responseHandler.success("업적 획득 완료");
-        } catch (Exception e) {
-            log.error("업적 획득 중 예외 발생", e);
-            return responseHandler.fail("업적 획득 실패", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
+//    @PostMapping("/{achievement-id}")
+//    public ResponseEntity<?> acquireAchievements(@AuthenticationPrincipal Member member,
+//                                                 @PathVariable("achievement-id") Long achievementId) {
+//        try {
+//            achievementService.acquireAchievements(member, achievementId);
+//            return responseHandler.success("업적 획득 완료");
+//        } catch (Exception e) {
+//            log.error("업적 획득 중 예외 발생", e);
+//            return responseHandler.fail("업적 획득 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+//        }
+//    }
 }
