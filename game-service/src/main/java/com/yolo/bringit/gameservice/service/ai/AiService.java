@@ -184,6 +184,7 @@ public class AiService {
             long submittedMembers = drawItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
                 inGameScoreService.DrawitprocessScoring(roomId);
+                gameService.gameEndSocket(roomId, roundIdx, 4L);
             }
 
             // TODO: 스케줄링으로 timeout 시 DrawitprocessScoring 호출
