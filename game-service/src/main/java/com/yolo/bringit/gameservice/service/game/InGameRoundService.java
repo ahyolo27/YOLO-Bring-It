@@ -1,8 +1,8 @@
 package com.yolo.bringit.gameservice.service.game;
 
-import com.yolo.bringit.gameservice.domain.game.Game;
+import com.yolo.bringit.gameservice.dto.game.GameResponseDto;
 
 public interface InGameRoundService {
     void createGameRounds(Long roomId);
-    Game getGameByRound(Long roomId, Integer roundIdx);
+    GameResponseDto.GameRoundInfo getGameByRound(Long roomId, Integer roundIdx);
 }

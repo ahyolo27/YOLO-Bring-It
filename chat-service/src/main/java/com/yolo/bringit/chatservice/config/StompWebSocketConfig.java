@@ -14,7 +14,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class StompWebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Value("${app.front.url}")
-    private String frontUrl;
+    private String[] frontUrls;
 
     @Value("${spring.rabbitmq.host}")
     private String rabbitHost;
@@ -51,7 +51,7 @@ public class StompWebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-chat")
-                .setAllowedOriginPatterns(frontUrl)
+                .setAllowedOriginPatterns(frontUrls)
                 .withSockJS();
     }
 

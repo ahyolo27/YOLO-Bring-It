@@ -91,6 +91,10 @@ aws:
   accessKey: 41fa6efee1a1029b21a8086312e801c1
   secretKey: 55115f9f5018f9c0d3400c9bee21481d2d12a19e8aaa928f2f9e941372d77f80
 
+app:
+  front:
+    url: http://localhost:63342,http://localhost:3000,https://i13c207.p.ssafy.io,https://www.i13c207.p.ssafy.io,http://192.168.0.62:3000
+
 #gRPC
 grpc:
   host: localhost
