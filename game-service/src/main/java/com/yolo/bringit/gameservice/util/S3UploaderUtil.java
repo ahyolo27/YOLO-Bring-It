@@ -1,4 +1,4 @@
-package com.yolo.bringit.userservice.util;
+package com.yolo.bringit.gameservice.util;
 
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.*;

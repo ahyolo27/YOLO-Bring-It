@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -22,26 +23,49 @@ public class GameJudgeController {
     private final ResponseHandler responseHandler;
 
     @PostMapping("/{room-id}/{round-idx}/{game-code}")
-    public ResponseEntity<?> judgeGame(@PathVariable("room-id") Long roomId, @PathVariable("round-idx") Integer roundIdx, @PathVariable("game-code") Long gameCode, @RequestHeader("X-MEMBER-UID") Long userId, @RequestParam Map<String, String> request) {
+    public ResponseEntity<?> judgeGame(@PathVariable("room-id") Long roomId,
+                                       @PathVariable("round-idx") Integer roundIdx,
+                                       @PathVariable("game-code") Long gameCode,
+                                       @RequestHeader("X-MEMBER-UID") Long userId,
+                                       @RequestParam(required = false) String targetItem,
+                                       @RequestParam(required = false) String doEmotion,
+                                       @RequestParam(required = false) Integer r,
+                                       @RequestParam(required = false) Integer g,
+                                       @RequestParam(required = false) Integer b,
+                                       @RequestParam(required = false) String targetPicture,
+                                       @RequestParam(required = false) String language,
+                                       @RequestPart(required = false) MultipartFile image,           // 이미지 파일
+                                       @RequestPart(required = false) MultipartFile targetAudioPath, // 타겟 오디오 파일
+                                       @RequestPart(required = false) MultipartFile userAudioPath    // 사용자 오디오 파일
+    ) {
         try {
             switch (gameCode.toString()) {
-                case "1":
-                    // Bring It!
-                    return responseHandler.success(aiService.detectObject(roomId, roundIdx, request.get("imagePath"), userId, request.get("targetItem")));
-                case "2":
-                    // Face It!
-                    return responseHandler.success(aiService.analyzeFaceEmotion(roomId, roundIdx,request.get("imagePath"), userId, request.get("doEmotion")));
-                case "3":
-                    // Color Killer
-                    return responseHandler.success(nonAiService.calculateColorScore(roomId, roundIdx,request.get("imagePath"), userId, Integer.parseInt(request.get("r")), Integer.parseInt(request.get("g")), Integer.parseInt(request.get("b"))));
-                case "4":
-                    // Draw It!
-                    return responseHandler.success(aiService.checkPictureSimilarity(roomId, roundIdx,request.get("imagePath"), userId, request.get("targetPicture")));
-//                case "5":
-//                    // Blink Battle
-                case "6":
-                    // Sound It!
-                    return responseHandler.success(aiService.checkVoiceSimilarity(roomId, roundIdx,request.get("targetAudioPath"), request.get("userAudioPath"), userId, request.get("language")));
+                case "1": // Bring It!
+                    return responseHandler.success(
+                            aiService.detectObject(roomId, roundIdx, image, userId, targetItem)
+                    );
+
+//                case "2": // Face It!
+//                    return responseHandler.success(
+//                            aiService.analyzeFaceEmotion(roomId, roundIdx, image, userId, doEmotion)
+//                    );
+//
+//                case "3": // Color Killer
+//                    return responseHandler.success(
+//                            nonAiService.calculateColorScore(roomId, roundIdx, image, userId, r, g, b)
+//                    );
+//
+//                case "4": // Draw It!
+//                    return responseHandler.success(
+//                            aiService.checkPictureSimilarity(roomId, roundIdx, image, userId, targetPicture)
+//                    );
+////                case "5":
+////                    // Blink Battle
+//                case "6": // Sound It!
+//                    return responseHandler.success(
+//                            aiService.checkVoiceSimilarity(roomId, roundIdx,
+//                                    targetAudioPath, userAudioPath, userId, language)
+//                    );
 //                case "7":
 //                    // Trap Word
 //                case "8":

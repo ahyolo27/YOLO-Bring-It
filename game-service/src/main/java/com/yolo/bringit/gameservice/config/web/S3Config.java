@@ -1,4 +1,4 @@
-package com.yolo.bringit.userservice.config.web;
+package com.yolo.bringit.gameservice.config.web;
 
 import com.amazonaws.auth.AWSCredentialsProvider;
 import com.amazonaws.auth.AWSStaticCredentialsProvider;

@@ -10,7 +10,7 @@ import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.service.game.GameTimeService;
 import com.yolo.bringit.gameservice.service.game.InGameScoreService;
 import com.yolo.bringit.gameservice.domain.file.YoloFile;
-import com.yolo.bringit.userservice.util.S3UploaderUtil;
+import com.yolo.bringit.gameservice.util.S3UploaderUtil;
 import face_analysis.FaceAnalysis;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,14 +56,14 @@ public class AiService {
 
             // 게임 시간 검증
             GameTime gameTime = gameTimeService.get(roomId, 1L);
-            if (gameTime == null) {
-                return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
-            }
+//            if (gameTime == null) {
+//                return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
+//            }
 
             LocalDateTime now = LocalDateTime.now();
-            if (now.isBefore(gameTime.getStartTime()) || now.isAfter(gameTime.getEndTime())) {
-                return builder.error("FAIL: 제한시간 내에 존재하지 않습니다.").build();
-            }
+//            if (now.isBefore(gameTime.getStartTime()) || now.isAfter(gameTime.getEndTime())) {
+//                return builder.error("FAIL: 제한시간 내에 존재하지 않습니다.").build();
+//            }
 
             // S3 업로드
             YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");

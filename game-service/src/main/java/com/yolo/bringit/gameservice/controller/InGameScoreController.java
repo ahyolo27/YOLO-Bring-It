@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -84,20 +85,25 @@ public class InGameScoreController {
 
     private final AiService aiService; // detectObject()가 있는 서비스
 
-    @PostMapping("/detect")
+    @PostMapping(value = "/detect", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AiResponseDto.ObjectDetectionInfo> detect(
-            @RequestBody DetectRequest request
+            @RequestParam Long roomId,
+            @RequestParam Integer roundIdx,
+            @RequestParam("image") MultipartFile image, // 파일 직접 수신
+            @RequestParam String targetItem,
+            @RequestParam Long userId
     ) {
         AiResponseDto.ObjectDetectionInfo result = aiService.detectObject(
-                request.getRoomId(),
-                request.getRoundIdx(),
-                request.getImage(),
-                request.getUserId(),
-                request.getTargetItem()
+                roomId,
+                roundIdx,
+                image,
+                userId,
+                targetItem
         );
 
         return ResponseEntity.ok(result);
     }
+
 
 
 }
