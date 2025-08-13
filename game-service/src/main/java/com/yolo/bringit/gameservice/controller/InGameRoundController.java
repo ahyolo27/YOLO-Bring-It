@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 @Slf4j
@@ -35,7 +37,16 @@ public class InGameRoundController {
             int totalCnt = gameService.getPlayersNumber(roomId);
 
             if (arrived >= totalCnt && gameService.acquireStartLock(roomId, roundIdx, 10)) {
-                gameService.gameStartSocket(roomId, roundIdx, gameInfo.getGameCode());
+                // 키워드 생성
+                Map<String, String> keywords = new HashMap<>();
+                keywords = switch (gameInfo.getGameCode().toString()) {
+                    case "1", "2", "4" -> gameService.getKeyword(gameInfo.getGameCode());
+                    case "3" -> gameService.getRGB();
+                    default -> keywords;
+                };
+
+                // 소켓 발송
+                gameService.gameStartSocket(roomId, roundIdx, gameInfo.getGameCode(), keywords);
                 gameService.clearArrived(roomId, roundIdx);
             }
 
