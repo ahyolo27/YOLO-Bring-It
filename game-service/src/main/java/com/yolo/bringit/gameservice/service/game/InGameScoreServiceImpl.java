@@ -43,7 +43,6 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     private final RoomMemberRepository roomMemberRepository;
     private final CircuitBreakerFactory circuitBreakerFactory;
     private final BringItRepository bringItRepository;
-    private final GameTimeRepository gameTimeRepository;
     private final SimpMessagingTemplate simpMessagingTemplate;
     private final DrawItRepository drawItRepository;
 

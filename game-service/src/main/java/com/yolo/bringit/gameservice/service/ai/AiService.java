@@ -9,13 +9,17 @@ import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
 import com.yolo.bringit.gameservice.repository.game.BringItRepository;
 import com.yolo.bringit.gameservice.repository.game.DrawItRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.service.game.GameService;
 import com.yolo.bringit.gameservice.service.game.GameTimeService;
 import com.yolo.bringit.gameservice.service.game.InGameScoreService;
 import com.yolo.bringit.gameservice.domain.file.YoloFile;
 import com.yolo.bringit.gameservice.util.S3UploaderUtil;
+import face_analysis.FaceAnalysis;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import object_detect.ObjectDetection;
+import picture_similar.PictureSimilar;
+import voice_grade.VoiceGrade;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import picture_similar.PictureSimilar;
@@ -36,6 +40,7 @@ public class AiService {
     private final InGameScoreService inGameScoreService;
     private final GameTimeService gameTimeService;
     private final DrawItRepository drawItRepository;
+    private final GameService gameService;
 
     public AiResponseDto.ObjectDetectionInfo detectObject(
             Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetItem
@@ -85,6 +90,7 @@ public class AiService {
             long submittedMembers = bringItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
                 inGameScoreService.BringitprocessScoring(roomId);
+                gameService.gameEndSocket(roomId, roundIdx, 1L);
             }
 
             // TODO: 스케줄링으로 timeout 시 BringitprocessScoring 호출
