@@ -7,6 +7,7 @@ import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
 import com.yolo.bringit.gameservice.repository.game.BringItRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.service.game.GameService;
 import com.yolo.bringit.gameservice.service.game.GameTimeService;
 import com.yolo.bringit.gameservice.service.game.InGameScoreService;
 import com.yolo.bringit.gameservice.domain.file.YoloFile;
@@ -35,6 +36,7 @@ public class AiService {
     private final RoomMemberRepository roomMemberRepository;
     private final InGameScoreService inGameScoreService;
     private final GameTimeService gameTimeService;
+    private final GameService gameService;
 
     public AiResponseDto.ObjectDetectionInfo detectObject(
             Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetItem
@@ -84,6 +86,7 @@ public class AiService {
             long submittedMembers = bringItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
                 inGameScoreService.BringitprocessScoring(roomId);
+                gameService.gameEndSocket(roomId, roundIdx, 1L);
             }
 
             // TODO: 스케줄링으로 timeout 시 BringitprocessScoring 호출
