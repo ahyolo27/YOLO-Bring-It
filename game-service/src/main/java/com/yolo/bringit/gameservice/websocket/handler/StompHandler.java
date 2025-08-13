@@ -1,55 +1,33 @@
-package com.yolo.bringit.gameservice.websocket.handler;
 
-import com.yolo.bringit.gameservice.util.TokenProvider;
+package com.yolo.bringit.gameservice.websocket.handler;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
-import org.springframework.messaging.support.MessageHeaderAccessor;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
-import java.util.Optional;
-
-@Slf4j
-@Component
-@RequiredArgsConstructor
+//@Component
+//@RequiredArgsConstructor
 public class StompHandler implements ChannelInterceptor {
-
+/*    @Value("${app.jwt.secret}")
+    private String key;
     private final TokenProvider tokenProvider;
-
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
-        StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-
-        // CONNECT 아니면 인증 확인 X
-        if (accessor == null || !StompCommand.CONNECT.equals(accessor.getCommand())) {
-            return message;
+        final StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
+        if (StompCommand.CONNECT == accessor.getCommand()) {
+            // connect 요청시 토큰 유효성 검증
+            String bearerToken = accessor.getFirstNativeHeader("Authorization");
+            if (StringUtils.hasText(bearerToken) && !bearerToken.equalsIgnoreCase("null")) {
+                String token = bearerToken.replace("Bearer ", "");
+                if (!tokenProvider.validateToken(token)) {
+                    throw new IllegalArgumentException("유효하지 않은 토큰입니다.");
+                }
+            }
         }
-
-        // 헤더에서 JWT 토큰 추출 (Null-safe)
-        String token = Optional.ofNullable(accessor.getNativeHeader("Authorization"))
-                .map(headers -> headers.get(0))
-                .map(bearerToken -> bearerToken.replace("Bearer ", ""))
-                .orElse(null);
-
-        if (token != null && tokenProvider.validateToken(token)) {
-            String memberId = tokenProvider.getMemberId(token);
-            Authentication authentication = new UsernamePasswordAuthenticationToken(memberId, token, null);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            accessor.setUser(authentication);
-        } else {
-            log.warn("STOMP connection failed: Invalid JWT token");
-            throw new IllegalArgumentException("Invalid JWT token");
-        }
-
         return message;
-    }
+    }*/
 }
