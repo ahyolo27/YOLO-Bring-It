@@ -55,10 +55,10 @@ public class GameJudgeController {
 //                            nonAiService.calculateColorScore(roomId, roundIdx, image, userId, r, g, b)
 //                    );
 //
-//                case "4": // Draw It!
-//                    return responseHandler.success(
-//                            aiService.checkPictureSimilarity(roomId, roundIdx, image, userId, targetPicture)
-//                    );
+                case "4": // Draw It!
+                    return responseHandler.success(
+                            aiService.checkPictureSimilarity(roomId, roundIdx, image, userId, targetPicture)
+                    );
 ////                case "5":
 ////                    // Blink Battle
 //                case "6": // Sound It!
