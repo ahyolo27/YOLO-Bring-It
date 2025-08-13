@@ -120,6 +120,11 @@ public class MemberServiceImpl implements MemberService {
         Authentication authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken); // 실제 검증
         TokenResponseDto.TokenInfo tokenInfo = tokenProvider.generateTokens(authentication);
 
+        String char2dpath = getEquipped2dCharacterPath(member.getMemberUid());
+        String char3dpath = getEquipped3dCharacterPath(member.getMemberUid());
+        String badgename = getEquippedBadgeName(member.getMemberUid());
+        String titlepath = getEquippedTitlePath(member.getMemberUid());
+
         tokenInfo.setMemberInfo(MemberResponseDto.MemberInfo.builder()
                 .memberUid(member.getMemberUid())
                 .name(member.getName())
@@ -135,6 +140,10 @@ public class MemberServiceImpl implements MemberService {
                 .secondWinCnt(member.getSecondWinCnt())
                 .thirdWinCnt(member.getThirdWinCnt())
                 .playCnt(member.getPlayCnt())
+                .char2dpath(char2dpath)
+                .char3dpath(char3dpath)
+                .badgename(badgename)
+                .titlepath(titlepath)
                 .build());
 
         refreshTokenService.writeTokenInfo(member.getEmail(), tokenInfo.getAccessToken(), tokenInfo.getRefreshToken());

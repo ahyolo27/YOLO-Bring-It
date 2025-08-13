@@ -2,9 +2,11 @@ package com.yolo.bringit.gameservice.controller;
 
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.room.Room;
+import com.yolo.bringit.gameservice.domain.room.RoomMember;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.room.RoomRequestDto;
 import com.yolo.bringit.gameservice.dto.room.RoomResponseDto;
+import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.service.game.InGameRoundService;
 import com.yolo.bringit.gameservice.service.room.RoomService;
 import com.yolo.bringit.gameservice.util.ResponseHandler;
@@ -19,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @RestController
@@ -31,6 +35,7 @@ public class RoomController {
 
     private final UserServiceClient userServiceClient;
     private final CircuitBreakerFactory circuitBreakerFactory;
+    private final RoomMemberRepository roomMemberRepository;
 
     @Operation(summary="게임방을 생성/매칭 합니다", description = "게임방을 생성합니다.")
     @PostMapping
@@ -138,6 +143,23 @@ public class RoomController {
             return responseHandler.fail("레디 상태 변경 실패", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
+    @GetMapping("/{roomId}/roster")
+    public ResponseEntity<RoomRequestDto.RoomRosterDto> getRoster(@PathVariable Long roomId) {
+        List<RoomMember> members = roomMemberRepository.findByRoom_RoomUid(roomId);
+        List<Long> ids = members.stream().map(RoomMember::getUserId).toList();
+
+        CircuitBreaker cb = circuitBreakerFactory.create("circuitbreaker");
+        Map<Long, ClientResponseDto.MemberSimpleInfo> infoMap = cb.run(
+                () -> userServiceClient.getActiveMemberInfoMap(ids).getData(),
+                ex -> new HashMap<>()
+        );
+        List<ClientResponseDto.MemberSimpleInfo> roster = ids.stream()
+                .map(infoMap::get).filter(Objects::nonNull).toList();
+
+        return ResponseEntity.ok(RoomRequestDto.RoomRosterDto.builder().roomId(roomId).members(roster).build());
+    }
+
 
 
 }

@@ -47,8 +47,8 @@ public class RoomServiceImpl implements RoomService {
                 .collect(Collectors.groupingBy(RoomMember::getRoom));
 
         /* Using a feign client */
-        CircuitBreaker circuitBreker = circuitBreakerFactory.create("circuitbreaker");
-        List<ClientResponseDto.BlockedMemberInfo> blockedMemberInfos = circuitBreker.run(() -> userServiceClient.getBlockedUsers().getData(),
+        CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
+        List<ClientResponseDto.BlockedMemberInfo> blockedMemberInfos = circuitBreaker.run(() -> userServiceClient.getBlockedUsers().getData(),
                 throwable -> new ArrayList<>());
 
         Set<Long> blockedIds = blockedMemberInfos.stream().map(b -> b.getMemberUid()).collect(Collectors.toSet());
@@ -67,6 +67,16 @@ public class RoomServiceImpl implements RoomService {
                     .isReady(false)
                     .build();
             roomMemberRepository.save(newRoomMember);
+
+            // 저장 후 참가 브로드캐스트
+            ClientResponseDto.MemberSimpleInfo me = circuitBreaker.run(
+                    () -> userServiceClient.getActiveMemberInfoMap(List.of(userId)).getData().get(userId),
+                    t -> null
+            );
+            broadcastJoined(room.getRoomUid(), userId, me != null ? me.getNickname() : null);
+            // 전체 로스터도 전송 (신규 유저에게 반영)
+            broadcastRoster(room.getRoomUid());
+
             return room;
         }
 
@@ -152,6 +162,17 @@ public class RoomServiceImpl implements RoomService {
                     .isReady(false)
                     .build());
         }
+
+        /* Using a feign client */
+        CircuitBreaker circuitBreaker = circuitBreakerFactory.create("circuitbreaker");
+
+        ClientResponseDto.MemberSimpleInfo me = circuitBreaker.run(
+                () -> userServiceClient.getActiveMemberInfoMap(List.of(receiverId)).getData().get(receiverId),
+                t -> null
+        );
+        broadcastJoined(room.getRoomUid(), receiverId, me != null ? me.getNickname() : null);
+        broadcastRoster(room.getRoomUid());
+
     }
 
     @Override
@@ -198,8 +219,18 @@ public class RoomServiceImpl implements RoomService {
 
         boolean hasRemainingMembers = roomMemberRepository.existsByRoom_RoomUid(roomId);
 
+
+        ClientResponseDto.MemberSimpleInfo me = circuitBreakerFactory.create("circuitbreaker").run(
+                () -> userServiceClient.getActiveMemberInfoMap(List.of(userId)).getData().get(userId),
+                t -> null
+        );
+        broadcastLeft(roomId, userId, me != null ? me.getNickname() : null);
+
         if (!hasRemainingMembers) {
             roomRepository.deleteById(roomId);
+        }
+        else {
+            broadcastRoster(roomId);
         }
     }
 
@@ -240,4 +271,49 @@ public class RoomServiceImpl implements RoomService {
         return roomMember.getIsReady();
 
     }
+
+    private void broadcastRoster(Long roomId) {
+        List<RoomMember> members = roomMemberRepository.findByRoom_RoomUid(roomId);
+        List<Long> memberIds = members.stream().map(RoomMember::getUserId).toList();
+
+        CircuitBreaker cb = circuitBreakerFactory.create("circuitbreaker");
+        Map<Long, ClientResponseDto.MemberSimpleInfo> infoMap = cb.run(
+                () -> userServiceClient.getActiveMemberInfoMap(memberIds).getData(),
+                ex -> new HashMap<>()
+        );
+        List<ClientResponseDto.MemberSimpleInfo> roster = memberIds.stream()
+                .map(infoMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/roster",
+                RoomRequestDto.RoomRosterDto.builder().roomId(roomId).members(roster).build()
+        );
+    }
+
+    private void broadcastJoined(Long roomId, Long userId, String nickname) {
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/participants",
+                RoomRequestDto.ParticipantEvent.builder()
+                        .type("JOINED")
+                        .roomId(roomId)
+                        .memberId(userId)
+                        .nickname(nickname)
+                        .build()
+        );
+    }
+
+    private void broadcastLeft(Long roomId, Long userId, String nickname) {
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/participants",
+                RoomRequestDto.ParticipantEvent.builder()
+                        .type("LEFT")
+                        .roomId(roomId)
+                        .memberId(userId)
+                        .nickname(nickname)
+                        .build()
+        );
+    }
+
 }
