@@ -1,6 +1,12 @@
 package com.yolo.bringit.gameservice.service.game;
 
+import com.yolo.bringit.gameservice.dto.stomp.StompDto;
+import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -10,6 +16,113 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 @RequiredArgsConstructor
 public class GameServiceImpl implements GameService {
+
+    private final InGameScoreService inGameScoreService;
+    private final RoomMemberRepository roomMemberRepository;
+    private final SimpMessagingTemplate simpMessagingTemplate;
+    private final StringRedisTemplate redis;
+
+    @Qualifier("gameTaskScheduler")
+    private final TaskScheduler taskScheduler; // 주입
+
+
+    public void gameStartSocket(Long roomId, Integer roundIdx, Long gameCode) {
+        long now = System.currentTimeMillis();
+        int introMs = 3_000;
+        long startAt = now + introMs;
+        int durationMs;
+
+        switch (gameCode.intValue()) {
+            case 1 -> durationMs = 20_000;   // bring it: 20초
+            case 2 -> durationMs = 5_000;  // face it: 5초
+            case 3 -> durationMs = 20_000;   // color killer: 20초
+            case 4 -> durationMs = 20_000; // draw it: 20초
+            default -> durationMs = 0;
+        }
+
+        saveGameTime(roomId, roundIdx, now, startAt, durationMs);
+
+        StompDto.GameStartNotificationDto notification = StompDto.GameStartNotificationDto.builder()
+                .type("ROUND_INTRO")
+                .roomId(roomId)
+                .roundIdx(roundIdx)
+                .serverNow(now) // 클라이언트 offset 보정용
+                .startAt(startAt)
+                .durationMs(durationMs)
+                .build();
+
+        long endAt = startAt + durationMs;
+        taskScheduler.schedule(
+                () -> gameEndSocket(roomId, roundIdx, gameCode),
+                new java.util.Date(endAt)
+        );
+
+        simpMessagingTemplate.convertAndSend("/topic/room/" + roomId, notification);
+    }
+
+    @Override
+    public void gameEndSocket(Long roomId, Integer roundIdx, Long gameCode) {
+        String key = String.format("room:%d:round:%d", roomId, roundIdx);
+
+        Object o = redis.opsForHash().get(key, "endAt");
+
+        StompDto.GameEndNotificationDto notification = StompDto.GameEndNotificationDto.builder()
+                .type("ROUND_ENDED")
+                .roomId(roomId)
+                .roundIdx(roundIdx)
+                .serverNow(System.currentTimeMillis())
+                .endAt(o == null ? null : Long.parseLong(o.toString()))
+                .leaderboard(inGameScoreService.sortScore(gameCode, roomId))
+                .build();
+
+        simpMessagingTemplate.convertAndSend("/topic/room/" + roomId, notification);
+    }
+
+    @Override
+    public int markArrived(Long roomId, Integer roundIdx, Long memberId) {
+        String key = String.format("room:%d:round:%d:arrived", roomId, roundIdx);
+        redis.opsForSet().add(key, String.valueOf(memberId)); // SADD (Set add)
+
+        Long ttl = redis.getExpire(key);
+        if (ttl < 0)
+            redis.expire(key, java.time.Duration.ofMinutes(5)); // TTL 설정
+
+        Long size = redis.opsForSet().size(key); // SCARD
+        return size == null ? 0 : size.intValue();
+    }
+
+    @Override
+    public void clearArrived(Long roomId, Integer roundIdx) {
+        String key = String.format("room:%d:round:%d:arrived", roomId, roundIdx);
+        redis.delete(key);
+    }
+
+    @Override
+    public int getPlayersNumber(Long roomId) {
+        return roomMemberRepository.countByRoom_RoomUid(roomId);
+    }
+
+    @Override
+    public boolean acquireStartLock(Long roomId, Integer roundIdx, int expireSec) {
+        String key = String.format("room:%d:round:%d:start.lock", roomId, roundIdx);
+        Boolean check = redis.opsForValue().setIfAbsent(key, "1", java.time.Duration.ofSeconds(expireSec));
+        return Boolean.TRUE.equals(check);
+    }
+
+    @Override
+    public void saveGameTime(Long roomId, Integer roundIdx, long now, long startAt, int durationMs) {
+        String key = String.format("room:%d:round:%d", roomId, roundIdx);
+        long endAt = startAt + durationMs;
+
+        redis.opsForHash().put(key, "startAt", String.valueOf(startAt));
+        redis.opsForHash().put(key, "durationMs", String.valueOf(durationMs));
+        redis.opsForHash().put(key, "endAt", String.valueOf(endAt));
+
+
+        long graceMs = 10_000L;
+        long ttlSec = Math.max(1, (endAt + graceMs - now + 999) / 1000);
+        redis.expire(key, java.time.Duration.ofSeconds(ttlSec));
+    }
 
     public Map<String, String> getKeyword(Long gameCode) {
         List<Map<String, String>> list = switch (gameCode.toString()) {

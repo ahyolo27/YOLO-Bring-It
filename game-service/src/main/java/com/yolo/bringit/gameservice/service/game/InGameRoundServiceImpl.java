@@ -1,12 +1,10 @@
 package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.domain.game.Game;
-import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.domain.game.InGameRound;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.dto.game.GameResponseDto;
 import com.yolo.bringit.gameservice.repository.game.GameRepository;
-import com.yolo.bringit.gameservice.repository.game.GameTimeRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameRoundRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,10 +28,18 @@ public class InGameRoundServiceImpl implements InGameRoundService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
 
         List<Long> gamePool = new ArrayList<>();
-        for (Long i = 1L; i <= gameRepository.count(); i++) {
-            gamePool.add(i);
-            gamePool.add(i);
-        }
+//        for (Long i = 1L; i <= gameRepository.count(); i++) {
+//            gamePool.add(i);
+//            gamePool.add(i);
+//        }
+        gamePool.add(1L);
+        gamePool.add(1L);
+        gamePool.add(2L);
+        gamePool.add(2L);
+        gamePool.add(3L);
+        gamePool.add(3L);
+        gamePool.add(4L);
+        gamePool.add(4L);
 
         Collections.shuffle(gamePool);
         List<Long> gameList = gamePool.subList(0, room.getRoundNum());

@@ -5,13 +5,10 @@ import com.yolo.bringit.gameservice.domain.game.BringIt;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
 import com.yolo.bringit.gameservice.domain.ranking.Ranking;
 import com.yolo.bringit.gameservice.domain.room.Room;
-import com.yolo.bringit.gameservice.dto.ResponseDto;
-import com.yolo.bringit.gameservice.dto.client.ClientRequestDto;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
 import com.yolo.bringit.gameservice.repository.game.BringItRepository;
 import com.yolo.bringit.gameservice.repository.game.GameRepository;
-import com.yolo.bringit.gameservice.repository.game.GameTimeRepository;
 import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
 import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
@@ -27,7 +24,6 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 

@@ -55,14 +55,14 @@ public class AiService {
             }
 
             // 게임 시간 검증
-            GameTime gameTime = gameTimeService.get(roomId, 1L);
+            GameTime gameTime = gameTimeService.get(roomId, roundIdx);
 //            if (gameTime == null) {
 //                return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
 //            }
 
-            LocalDateTime now = LocalDateTime.now();
-//            if (now.isBefore(gameTime.getStartTime()) || now.isAfter(gameTime.getEndTime())) {
-//                return builder.error("FAIL: 제한시간 내에 존재하지 않습니다.").build();
+            Long now = System.currentTimeMillis();
+//            if (now < gameTime.getStartAt() || now > gameTime.getEndAt()) {
+//                return builder.error("FAIL: 제한시간 외 제출입니다.").build();
 //            }
 
             // S3 업로드
