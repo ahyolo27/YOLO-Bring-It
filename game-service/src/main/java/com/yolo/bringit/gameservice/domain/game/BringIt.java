@@ -27,4 +27,5 @@ public class BringIt implements Serializable {
 
     private String result;
     private LocalDateTime timestamp; // 제출 시간
+    private String filePath;
 }

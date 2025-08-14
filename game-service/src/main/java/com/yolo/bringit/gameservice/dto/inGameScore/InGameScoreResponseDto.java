@@ -25,6 +25,7 @@ public class InGameScoreResponseDto {
     public static class BringItScoreResult {
         private Long memberId;
         private int score;
+        private String filePath;
     }
 
     @Getter
@@ -35,6 +36,7 @@ public class InGameScoreResponseDto {
         private Long memberId;
         private String colorScore;
         private int score;
+        private String filePath;
     }
 
     @Getter
@@ -45,6 +47,7 @@ public class InGameScoreResponseDto {
         private Long memberId;
         private String similarityPercent;
         private int score;
+        private String filePath;
     }
 
     @Getter
@@ -55,5 +58,6 @@ public class InGameScoreResponseDto {
         private Long memberId;
         private String topEmotions;
         private int score;
+        private String filePath;
     }
 }

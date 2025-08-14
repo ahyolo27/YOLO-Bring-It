@@ -28,4 +28,5 @@ public class DrawIt implements Serializable {
     private String result;
     private String similarity_percent;
     private LocalDateTime timestamp; // 제출 시간
+    private String filePath;
 }

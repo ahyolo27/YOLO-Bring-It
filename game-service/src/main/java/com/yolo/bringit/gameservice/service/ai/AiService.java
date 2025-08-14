@@ -89,6 +89,7 @@ public class AiService {
                     .memberId(userId)
                     .result(result)
                     .timestamp(LocalDateTime.now())
+                    .filePath(yoloFile.getPath())
                     .build();
             bringItRepository.save(detectionResult);
             gameService.gameRoundPassSocket(roomId, roundIdx, 1L, userId, result); // 결과 소켓
@@ -167,6 +168,7 @@ public class AiService {
                     .result(resultObj)
                     .topEmotions(String.join(",", topEmotionList))
                     .timestamp(LocalDateTime.now())
+                    .filePath(yoloFile.getPath())
                     .build();
             faceItRepository.save(faceResult);
             gameService.gameRoundPassSocket(roomId, roundIdx, 2L, userId, resultObj);
@@ -234,6 +236,7 @@ public class AiService {
                     .result(resultObj)
                     .similarity_percent(percentObj)
                     .timestamp(LocalDateTime.now())
+                    .filePath(yoloFile.getPath())
                     .build();
             drawItRepository.save(drawResult);
             gameService.gameRoundPassSocket(roomId, roundIdx, 4L, userId, resultObj); // 결과 소켓
