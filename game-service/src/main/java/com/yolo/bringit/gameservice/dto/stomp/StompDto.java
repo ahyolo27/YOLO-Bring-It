@@ -2,6 +2,7 @@ package com.yolo.bringit.gameservice.dto.stomp;
 
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
 import lombok.*;
+import org.apache.commons.lang3.function.Failable;
 
 import java.util.List;
 import java.util.Map;
@@ -52,5 +53,17 @@ public class StompDto {
         private Long endAt;
 
         private List<InGameScoreResponseDto.FinalResult> leaderboard;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class GameRoundResultNotificationDto {
+        private String type;
+        private Long roomId;
+        private Integer roundIdx;
+        private Long memberId;
+        private String result;
     }
 }

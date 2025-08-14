@@ -8,6 +8,8 @@ public interface GameService {
     void gameStartSocket(Long roomId, Integer roundIdx, Long gameCode, Map<String, String> keywords);
     /* 게임 종료 소켓 */
     void gameEndSocket(Long roomId, Integer roundIdx, Long gameCode);
+    /* 게임 패스 소켓 */
+    void gameRoundPassSocket(Long roomId, Integer roundIdx, Long gameCode, Long memberId, String result);
 
     /* 게임 시작 조건 */
     int markArrived(Long roomId, Integer roundIdx, Long memberId);
