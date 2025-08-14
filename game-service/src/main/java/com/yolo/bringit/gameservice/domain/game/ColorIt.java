@@ -27,4 +27,5 @@ public class ColorIt implements Serializable {
     private String result;
     private Double color_score;
     private LocalDateTime timestamp;
+    private String filePath;
 }

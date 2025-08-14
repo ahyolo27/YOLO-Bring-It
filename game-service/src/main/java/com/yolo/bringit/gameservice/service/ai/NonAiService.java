@@ -86,6 +86,7 @@ public class NonAiService {
                     .memberId(userId)
                     .result("PASS")
                     .color_score(Math.round(similarity * 100.0) / 100.0)
+                    .filePath(yoloFile.getPath())
                     .build();
             colorItRepository.save(colorResult);
             gameService.gameRoundPassSocket(roomId, roundIdx, 3L, userId, "PASS"); // 결과 소켓

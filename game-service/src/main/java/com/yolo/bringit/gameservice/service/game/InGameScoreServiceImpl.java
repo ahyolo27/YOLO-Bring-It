@@ -378,6 +378,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             scoreResults.add(InGameScoreResponseDto.BringItScoreResult.builder()
                     .memberId(results.get(i).getMemberId())
                     .score(score)
+                    .filePath(results.get(i).getFilePath())
                     .build());
         }
 
@@ -420,6 +421,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
                     .memberId(results.get(i).getMemberId())
                     .topEmotions(results.get(i).getTopEmotions())
                     .score(score)
+                    .filePath(results.get(i).getFilePath())
                     .build());
         }
 
@@ -456,6 +458,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
                     .memberId(results.get(i).getMemberId())
                     .colorScore(results.get(i).getColor_score().toString())
                     .score(score)
+                    .filePath(results.get(i).getFilePath())
                     .build());
         }
 
@@ -493,6 +496,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
                     .memberId(results.get(i).getMemberId())
                     .similarityPercent(results.get(i).getSimilarity_percent())
                     .score(score)
+                    .filePath(results.get(i).getFilePath())
                     .build());
         }
 

@@ -30,4 +30,5 @@ public class FaceIt implements Serializable {
     private String topEmotions;
 
     private LocalDateTime timestamp; // 제출 시간
+    private String filePath;
 }
