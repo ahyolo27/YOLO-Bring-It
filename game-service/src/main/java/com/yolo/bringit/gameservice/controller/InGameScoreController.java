@@ -122,5 +122,22 @@ public class InGameScoreController {
         return ResponseEntity.ok(result);
     }
 
+    @PostMapping(value = "/faceit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AiResponseDto.FaceAnalysisInfo> faceit(
+            @RequestParam Long roomId,
+            @RequestParam Integer roundIdx,
+            @RequestParam("image") MultipartFile image, // 파일 직접 수신
+            @RequestParam String doEmotion,
+            @RequestParam Long userId
+    ) {
+        AiResponseDto.FaceAnalysisInfo result = aiService.analyzeFaceEmotion(
+                roomId,
+                roundIdx,
+                image,
+                userId,
+                doEmotion
+        );
 
+        return ResponseEntity.ok(result);
+    }
 }

@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yolo.bringit.gameservice.client.AiClient;
 import com.yolo.bringit.gameservice.domain.game.BringIt;
 import com.yolo.bringit.gameservice.domain.game.DrawIt;
+import com.yolo.bringit.gameservice.domain.game.FaceIt;
 import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
 import com.yolo.bringit.gameservice.repository.game.BringItRepository;
 import com.yolo.bringit.gameservice.repository.game.DrawItRepository;
+import com.yolo.bringit.gameservice.repository.game.FaceItRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.service.game.GameService;
 import com.yolo.bringit.gameservice.service.game.GameTimeService;
@@ -25,7 +27,10 @@ import org.springframework.web.multipart.MultipartFile;
 import picture_similar.PictureSimilar;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -41,6 +46,7 @@ public class AiService {
     private final GameTimeService gameTimeService;
     private final DrawItRepository drawItRepository;
     private final GameService gameService;
+    private final FaceItRepository faceItRepository;
 
     public AiResponseDto.ObjectDetectionInfo detectObject(
             Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetItem
@@ -104,35 +110,83 @@ public class AiService {
                     .build();
         }
     }
-/*
-    public AiResponseDto.FaceAnalysisInfo analyzeFaceEmotion(Long roomId, Integer roundIdx, String imagePath, Long userId, String doEmotion) {
+
+    public AiResponseDto.FaceAnalysisInfo analyzeFaceEmotion(Long roomId, Integer roundIdx, MultipartFile image, Long userId, String doEmotion) {
         try {
-            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(imagePath, doEmotion);
+            FaceAnalysis.AnalyzeEmotionResponse response = aiClient.analyzeFaceEmotion(image, doEmotion);
+            Map<String, Object> status = objectMapper.readValue(response.getStatus(), Map.class);
 
-            JsonObject status = JsonParser.parseString(response.getStatus()).getAsJsonObject();
-            JsonObject result = status.getAsJsonObject("result");
-            JsonArray topEmotions = status.getAsJsonArray("top_emotions");
+            String resultObj = status.get("result") != null ? status.get("result").toString() : null;
+            String topEmotionsStr = status.get("top_emotions") != null ? status.get("top_emotions").toString() : null;
+            String error = status.get("error") != null ? String.valueOf(status.get("error")) : null;
 
-            List<String> topEmotionList = topEmotions == null
+            List<String> topEmotionList = (topEmotionsStr == null || topEmotionsStr.isEmpty())
                     ? List.of()
-                    : StreamSupport.stream(topEmotions.spliterator(), false)
-                    .map(JsonElement::getAsString)
+                    : Arrays.stream(topEmotionsStr
+                            .replace("[", "")
+                            .replace("]", "")
+                            .split(","))
+                    .map(String::trim)
                     .collect(Collectors.toList());
 
-            return AiResponseDto.FaceAnalysisInfo.builder()
-                    .userId(userId)
-                    .result(result == null ? null : result.toString())
-                    .topEmotions(topEmotionList)
+            AiResponseDto.FaceAnalysisInfo.FaceAnalysisInfoBuilder builder =
+                    AiResponseDto.FaceAnalysisInfo.builder()
+                            .userId(userId)
+                            .result(resultObj)
+                            .topEmotions(topEmotionList)
+                            .error(error);
+
+            // PASS 검증
+            if (!"PASS".equalsIgnoreCase(resultObj)) {
+                return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
+            }
+
+            // 게임 시간 검증
+            GameTime gameTime = gameTimeService.get(roomId, roundIdx);
+//        if (gameTime == null) {
+//            return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
+//        }
+//
+//        long now = System.currentTimeMillis();
+//        if (now < gameTime.getStartAt() || now > gameTime.getEndAt()) {
+//            return builder.error("FAIL: 제한시간 외 제출입니다.").build();
+//        }
+
+            // S3 업로드
+            YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
+            log.info("S3 업로드 성공 (FaceAnalysis): {}", yoloFile.getPath());
+
+            // 결과 저장
+            FaceIt faceResult = FaceIt.builder()
+                    .key("room:" + roomId + ":member:" + userId)
+                    .roomId(roomId)
+                    .memberId(userId)
+                    .result(resultObj)
+                    .topEmotions(String.join(",", topEmotionList))
+                    .timestamp(LocalDateTime.now())
                     .build();
+            faceItRepository.save(faceResult);
+
+            // 6. 모든 멤버 제출 시 처리
+            long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
+            long submittedMembers = faceItRepository.findByRoomId(roomId).size();
+            if (submittedMembers == totalMembers) {
+                inGameScoreService.FaceitprocessScoring(roomId);
+                gameService.gameEndSocket(roomId, roundIdx, 2L);
+            }
+
+            return builder.build();
+
         } catch (Exception e) {
+            log.error("analyze face emotion error: {}", e.getMessage());
             return AiResponseDto.FaceAnalysisInfo.builder()
                     .userId(userId)
-                    .error("Error in face analysis: " + e.getMessage())
+                    .result("FAIL")
+                    .error("gRPC 호출 또는 S3 업로드 실패: " + e.getMessage())
                     .build();
         }
     }
 
-    */
 
     public AiResponseDto.PictureSimilarityInfo checkPictureSimilarity(Long roomId, Integer roundIdx, MultipartFile image, Long userId, String targetPicture) {
         try {

@@ -3,15 +3,13 @@ package com.yolo.bringit.gameservice.service.game;
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.game.BringIt;
 import com.yolo.bringit.gameservice.domain.game.DrawIt;
+import com.yolo.bringit.gameservice.domain.game.FaceIt;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
 import com.yolo.bringit.gameservice.domain.ranking.Ranking;
 import com.yolo.bringit.gameservice.domain.room.Room;
 import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.inGameScore.InGameScoreResponseDto;
-import com.yolo.bringit.gameservice.repository.game.BringItRepository;
-import com.yolo.bringit.gameservice.repository.game.DrawItRepository;
-import com.yolo.bringit.gameservice.repository.game.GameRepository;
-import com.yolo.bringit.gameservice.repository.game.InGameScoreRepository;
+import com.yolo.bringit.gameservice.repository.game.*;
 import com.yolo.bringit.gameservice.repository.ranking.RankingRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
 import com.yolo.bringit.gameservice.repository.room.RoomRepository;
@@ -45,6 +43,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     private final BringItRepository bringItRepository;
     private final SimpMessagingTemplate simpMessagingTemplate;
     private final DrawItRepository drawItRepository;
+    private final FaceItRepository faceItRepository;
 
     @Override
     public void saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
@@ -426,4 +425,64 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         // 점수 계산 후 Redis 데이터 삭제
         results.forEach(r -> drawItRepository.deleteById(r.getKey()));
     }
+
+    @Override
+    public void FaceitprocessScoring(Long roomId) {
+        List<FaceIt> results = faceItRepository.findByRoomId(roomId);
+
+        // 높은 정확도 순으로 정렬
+        results.sort(
+                Comparator
+                        .comparingDouble((FaceIt r) -> extractPercent(r.getTopEmotions()))
+                        .reversed()
+                        .thenComparing(FaceIt::getTimestamp) // timestamp가 있다면
+        );
+
+        List<InGameScoreResponseDto.FaceItScoreResult> scoreResults = new ArrayList<>();
+
+        for (int i = 0; i < results.size(); i++) {
+            int score = switch (i) {
+                case 0 -> 15;
+                case 1 -> 10;
+                case 2 -> 5;
+                default -> 0;
+            };
+
+            saveScore(2L, roomId, results.get(i).getMemberId(), score);
+
+            scoreResults.add(InGameScoreResponseDto.FaceItScoreResult.builder()
+                    .memberId(results.get(i).getMemberId())
+                    .topEmotions(results.get(i).getTopEmotions())
+                    .score(score)
+                    .build());
+        }
+
+        sortScore(2L, roomId);
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                scoreResults
+        );
+
+        // 점수 계산 후 Redis 데이터 삭제
+        results.forEach(r -> faceItRepository.deleteById(r.getKey()));
+    }
+
+    private static double extractPercent(String topEmotions) {
+        if (topEmotions == null || topEmotions.isBlank()) return 0.0;
+
+        // 첫 번째 항목만 사용: "happy:100.00%" 또는 "happy:87.12%,sad:10.02%"
+        String first = topEmotions.split(",")[0].trim();
+        int idx = first.lastIndexOf(':');
+        if (idx < 0) return 0.0;
+
+        String pct = first.substring(idx + 1).replace("%", "").trim();
+        try {
+            return Double.parseDouble(pct);
+        } catch (NumberFormatException e) {
+            return 0.0;
+        }
+    }
+
+
 }

@@ -36,4 +36,14 @@ public class InGameScoreResponseDto {
         private String similarityPercent;
         private int score;
     }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class FaceItScoreResult {
+        private Long memberId;
+        private String topEmotions;
+        private int score;
+    }
 }

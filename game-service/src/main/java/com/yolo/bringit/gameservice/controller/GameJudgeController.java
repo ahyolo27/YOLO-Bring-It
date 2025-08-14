@@ -45,10 +45,10 @@ public class GameJudgeController {
                             aiService.detectObject(roomId, roundIdx, image, userId, targetItem)
                     );
 
-//                case "2": // Face It!
-//                    return responseHandler.success(
-//                            aiService.analyzeFaceEmotion(roomId, roundIdx, image, userId, doEmotion)
-//                    );
+                case "2": // Face It!
+                    return responseHandler.success(
+                            aiService.analyzeFaceEmotion(roomId, roundIdx, image, userId, doEmotion)
+                    );
 //
 //                case "3": // Color Killer
 //                    return responseHandler.success(

@@ -12,4 +12,5 @@ public interface InGameScoreService {
     void saveYoloDown(Long roomId, Long memberId);
     void BringitprocessScoring(Long roomId);
     void DrawitprocessScoring(Long roomId);
+    void FaceitprocessScoring(Long roomId);
 }
