@@ -440,7 +440,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     public void ColoritprocessScoring(Long roomId) {
         List<ColorIt> results = colorItRepository.findByRoomId(roomId);
 
-        results.sort((a, b) -> a.getColor_score().compareTo(b.getColor_score()));
+        results.sort((a, b) -> b.getColor_score().compareTo(a.getColor_score()));
 
         List<InGameScoreResponseDto.ColorItScoreResult> scoreResults = new ArrayList<>();
 
@@ -478,7 +478,12 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         List<DrawIt> results = drawItRepository.findByRoomId(roomId);
 
         // 높은 정확도 순으로 정렬
-        results.sort((a, b) -> a.getSimilarity_percent().compareTo(b.getSimilarity_percent()));
+        results.sort(
+                Comparator
+                        .comparingDouble((DrawIt d) -> extractPercent(d.getSimilarity_percent()))
+                        .reversed()
+                        .thenComparing(DrawIt::getTimestamp) // timestamp가 있다면
+        );
 
         List<InGameScoreResponseDto.DrawItScoreResult> scoreResults = new ArrayList<>();
 
