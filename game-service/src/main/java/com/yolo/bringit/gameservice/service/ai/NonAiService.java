@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import javax.imageio.ImageIO;
 
@@ -45,7 +44,13 @@ public class NonAiService {
 //            }
 
             // 이미지 평균 RGB 계산
-            BufferedImage bufferedImage = ImageIO.read((File) image);
+            BufferedImage bufferedImage;
+            try (var is = image.getInputStream()) {
+                bufferedImage = ImageIO.read(is);
+            }
+            if (bufferedImage == null || bufferedImage.getWidth() == 0 || bufferedImage.getHeight() == 0) {
+                throw new IllegalArgumentException("유효하지 않은 이미지입니다.");
+            }
 
             int width = bufferedImage.getWidth();
             int height = bufferedImage.getHeight();
@@ -72,7 +77,7 @@ public class NonAiService {
 
             // S3 업로드
             YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
-            log.info("S3 업로드 성공: {}", yoloFile.getPath());
+            log.info("S3 업로드 성공 (ColorIt): {}", yoloFile.getPath());
 
             // 게임 결과 저장
             ColorIt colorResult = ColorIt.builder()
@@ -89,8 +94,7 @@ public class NonAiService {
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
             long submittedMembers = colorItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
-                inGameScoreService.ColoritprocessScoring(roomId);
-                gameService.gameEndSocket(roomId, roundIdx, 3L);
+                gameService.finishRound(roomId, roundIdx, 3L);
             }
 
             return AiResponseDto.ColorScoreInfo.builder()

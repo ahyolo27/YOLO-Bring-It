@@ -53,7 +53,7 @@ public class GameServiceImpl implements GameService {
 
         long endAt = startAt + durationMs;
         taskScheduler.schedule(
-                () -> gameEndSocket(roomId, roundIdx, gameCode),
+                () -> finishRound(roomId, roundIdx, gameCode),
                 new java.util.Date(endAt)
         );
 
@@ -137,6 +137,27 @@ public class GameServiceImpl implements GameService {
         redis.expire(key, java.time.Duration.ofSeconds(ttlSec));
     }
 
+    @Override
+    public void finishRound(Long roomId, Integer roundIdx, Long gameCode) {
+        String key = String.format("room:%d:round:%d:finish", roomId, roundIdx);
+        Boolean acquired = redis.opsForValue().setIfAbsent(key, "1", java.time.Duration.ofMinutes(30));
+
+        if (!Boolean.TRUE.equals(acquired)) return; // 이미 다른 인스턴스/경로에서 종료 처리된 경우
+
+        switch (gameCode.intValue()) {
+            case 1 -> inGameScoreService.BringitprocessScoring(roomId);
+            case 2 -> inGameScoreService.FaceitprocessScoring(roomId);
+            case 3 -> inGameScoreService.ColoritprocessScoring(roomId);
+            case 4 -> inGameScoreService.DrawitprocessScoring(roomId);
+            default -> {  } // TODO: 확장 필요
+        }
+
+        gameEndSocket(roomId, roundIdx, gameCode); // 소켓
+
+        clearArrived(roomId, roundIdx); // redis 내 모든 키 삭제
+    }
+
+    @Override
     public Map<String, String> getKeyword(Long gameCode) {
         List<Map<String, String>> list = switch (gameCode.toString()) {
             case "1" -> BringItItems;
@@ -150,6 +171,7 @@ public class GameServiceImpl implements GameService {
         return list.get(randomIdx);
     }
 
+    @Override
     public Map<String, String> getRGB() {
         int r = ThreadLocalRandom.current().nextInt(256);
         int g = ThreadLocalRandom.current().nextInt(256);
