@@ -167,6 +167,7 @@ public class AiService {
                     .timestamp(LocalDateTime.now())
                     .build();
             faceItRepository.save(faceResult);
+            gameService.gameRoundPassSocket(roomId, roundIdx, 2L, userId, resultObj);
 
             // 6. 모든 멤버 제출 시 처리
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
@@ -180,6 +181,7 @@ public class AiService {
 
         } catch (Exception e) {
             log.error("analyze face emotion error: {}", e.getMessage());
+            gameService.gameRoundPassSocket(roomId, roundIdx, 2L, userId, "FAIL");
             return AiResponseDto.FaceAnalysisInfo.builder()
                     .userId(userId)
                     .result("FAIL")
