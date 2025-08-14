@@ -80,7 +80,7 @@ public class AiService {
 
             // S3 업로드
             YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
-            log.info("S3 업로드 성공: {}", yoloFile.getPath());
+            log.info("S3 업로드 성공 (BringIt): {}", yoloFile.getPath());
 
             // 게임 결과 저장
             BringIt detectionResult = BringIt.builder()
@@ -97,8 +97,7 @@ public class AiService {
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
             long submittedMembers = bringItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
-                inGameScoreService.BringitprocessScoring(roomId);
-                gameService.gameEndSocket(roomId, roundIdx, 1L);
+                gameService.finishRound(roomId, roundIdx, 1L);
             }
 
             // TODO: 스케줄링으로 timeout 시 BringitprocessScoring 호출
@@ -158,7 +157,7 @@ public class AiService {
 
             // S3 업로드
             YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
-            log.info("S3 업로드 성공 (FaceAnalysis): {}", yoloFile.getPath());
+            log.info("S3 업로드 성공 (FaceIt): {}", yoloFile.getPath());
 
             // 결과 저장
             FaceIt faceResult = FaceIt.builder()
@@ -176,8 +175,7 @@ public class AiService {
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
             long submittedMembers = faceItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
-                inGameScoreService.FaceitprocessScoring(roomId);
-                gameService.gameEndSocket(roomId, roundIdx, 2L);
+                gameService.finishRound(roomId, roundIdx, 2L);
             }
 
             return builder.build();
@@ -243,8 +241,7 @@ public class AiService {
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
             long submittedMembers = drawItRepository.findByRoomId(roomId).size();
             if (submittedMembers == totalMembers) {
-                inGameScoreService.DrawitprocessScoring(roomId);
-                gameService.gameEndSocket(roomId, roundIdx, 4L);
+                gameService.finishRound(roomId, roundIdx, 4L);
             }
 
             // TODO: 스케줄링으로 timeout 시 DrawitprocessScoring 호출

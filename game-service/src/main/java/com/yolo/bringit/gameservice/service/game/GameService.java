@@ -19,6 +19,8 @@ public interface GameService {
 
     /* 게임 시작 */
     void saveGameTime(Long roomId, Integer roundIdx, long now, long startAt, int durationMs);
+    /* 게임 종료 */
+    void finishRound(Long roomId, Integer roundIdx, Long gameCode);
 
     /* 제시어를 뽑아 영어, 한글 키워드를 반환 */
     Map<String, String> getKeyword(Long gameCode);
