@@ -84,6 +84,7 @@ public class AiService {
                     .timestamp(LocalDateTime.now())
                     .build();
             bringItRepository.save(detectionResult);
+            gameService.gameRoundPassSocket(roomId, roundIdx, 1L, userId, result); // 결과 소켓
 
             // 스코어링
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
@@ -177,6 +178,7 @@ public class AiService {
                     .timestamp(LocalDateTime.now())
                     .build();
             drawItRepository.save(drawResult);
+            gameService.gameRoundPassSocket(roomId, roundIdx, 4L, userId, resultObj); // 결과 소켓
 
             long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
             long submittedMembers = drawItRepository.findByRoomId(roomId).size();
