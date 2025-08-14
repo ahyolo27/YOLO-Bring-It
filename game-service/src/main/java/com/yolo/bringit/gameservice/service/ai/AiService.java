@@ -63,6 +63,7 @@ public class AiService {
                     .error(error);
 
             if (!"PASS".equalsIgnoreCase(result)) {
+                gameService.gameRoundPassSocket(roomId, roundIdx, 1L, userId, "FAIL"); // 결과 소켓
                 return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
             }
 
@@ -104,6 +105,7 @@ public class AiService {
             return builder.build();
         } catch (Exception e) {
             log.error("Object detection error: {}", e.getMessage());
+            gameService.gameRoundPassSocket(roomId, roundIdx, 1L, userId, "FAIL");
             return AiResponseDto.ObjectDetectionInfo.builder()
                     .userId(userId)
                     .result("FAIL")
@@ -139,6 +141,7 @@ public class AiService {
 
             // PASS 검증
             if (!"PASS".equalsIgnoreCase(resultObj)) {
+                gameService.gameRoundPassSocket(roomId, roundIdx, 2L, userId, "FAIL");
                 return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
             }
 
@@ -209,6 +212,7 @@ public class AiService {
                             .error(error);
 
             if (!"PASS".equalsIgnoreCase(resultObj)) {
+                gameService.gameRoundPassSocket(roomId, roundIdx, 4L, userId, "FAIL"); // 결과 소켓
                 return builder.error("FAIL: 실패 처리된 이미지입니다.").build();
             }
 
@@ -247,7 +251,7 @@ public class AiService {
             return builder.build();
         } catch (Exception e) {
             log.error("check picture similar error: {}", e.getMessage());
-
+            gameService.gameRoundPassSocket(roomId, roundIdx, 4L, userId, "FAIL");
             return AiResponseDto.PictureSimilarityInfo.builder()
                     .userId(userId)
                     .result("FAIL")

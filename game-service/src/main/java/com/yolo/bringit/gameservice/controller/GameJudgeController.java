@@ -50,11 +50,11 @@ public class GameJudgeController {
                             aiService.analyzeFaceEmotion(roomId, roundIdx, image, userId, doEmotion)
                     );
 //
-//                case "3": // Color Killer
-//                    return responseHandler.success(
-//                            nonAiService.calculateColorScore(roomId, roundIdx, image, userId, r, g, b)
-//                    );
-//
+                case "3": // Color Killer
+                    return responseHandler.success(
+                            nonAiService.calculateColorScore(roomId, roundIdx, image, userId, r, g, b)
+                    );
+
                 case "4": // Draw It!
                     return responseHandler.success(
                             aiService.checkPictureSimilarity(roomId, roundIdx, image, userId, targetPicture)

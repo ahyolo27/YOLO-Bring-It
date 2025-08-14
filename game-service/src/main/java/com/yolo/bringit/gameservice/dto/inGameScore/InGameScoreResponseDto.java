@@ -31,6 +31,16 @@ public class InGameScoreResponseDto {
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
+    public static class ColorItScoreResult {
+        private Long memberId;
+        private String colorScore;
+        private int score;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
     public static class DrawItScoreResult {
         private Long memberId;
         private String similarityPercent;
