@@ -2,6 +2,7 @@ package com.yolo.bringit.gameservice.service.game;
 
 import com.yolo.bringit.gameservice.client.UserServiceClient;
 import com.yolo.bringit.gameservice.domain.game.BringIt;
+import com.yolo.bringit.gameservice.domain.game.ColorIt;
 import com.yolo.bringit.gameservice.domain.game.DrawIt;
 import com.yolo.bringit.gameservice.domain.game.FaceIt;
 import com.yolo.bringit.gameservice.domain.game.InGameScore;
@@ -42,11 +43,12 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     private final CircuitBreakerFactory circuitBreakerFactory;
     private final BringItRepository bringItRepository;
     private final SimpMessagingTemplate simpMessagingTemplate;
-    private final DrawItRepository drawItRepository;
     private final FaceItRepository faceItRepository;
+    private final ColorItRepository colorItRepository;
+    private final DrawItRepository drawItRepository;
 
     @Override
-    public void saveScore(Long gameCode, Long roomId, Long memberId, int score)  {
+    public void saveScore(Long gameCode, Long roomId, Long memberId, int score) {
         Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
 
@@ -74,7 +76,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     }
 
     @Override
-    public List<InGameScoreResponseDto.FinalResult> sortScore(Long gameCode, Long roomId)  {
+    public List<InGameScoreResponseDto.FinalResult> sortScore(Long gameCode, Long roomId) {
         Room room = roomRepository.findByRoomUidAndIsJoinableFalse(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 방이 존재하지 않습니다."));
 
@@ -181,8 +183,8 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             // 업적: 10회 플레이
             if (currentMemberScoreInfo.getPlayCnt() == 10) {
                 eventProducer.publishAchievementEarned(AchievementEarnedEvent.builder()
-                                .userId(userId)
-                                .achievementId(1L)
+                        .userId(userId)
+                        .achievementId(1L)
                         .build());
             }
 
@@ -245,11 +247,11 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         }
 
         List<InGameScoreResponseDto.FinalResult> result = scoreInfos.stream().map(s -> InGameScoreResponseDto.FinalResult.builder()
-                        .memberId(s.getUserId())
-                        .totalScore(s.getTotalScore())
-                        .nickname(s.getNickname())
-                        .rank(s.getRank())
-                        .build()).collect(Collectors.toList());
+                .memberId(s.getUserId())
+                .totalScore(s.getTotalScore())
+                .nickname(s.getNickname())
+                .rank(s.getRank())
+                .build()).collect(Collectors.toList());
 
         deleteRoomScores(roomId);
         return result;
@@ -353,6 +355,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         eventProducer.publishYoloScoreChange(event);
     }
 
+    /* --- 게임 별 점수 산정 메서드 --- */
     @Override
     public void BringitprocessScoring(Long roomId) {
         List<BringIt> results = bringItRepository.findByRoomId(roomId);
@@ -387,43 +390,6 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
         // 점수 계산 후 Redis 데이터 삭제
         results.forEach(r -> bringItRepository.deleteById(r.getKey()));
-    }
-
-    @Override
-    public void DrawitprocessScoring(Long roomId) {
-        List<DrawIt> results = drawItRepository.findByRoomId(roomId);
-
-        // 높은 정확도 순으로 정렬
-        results.sort((a, b) -> a.getSimilarity_percent().compareTo(b.getSimilarity_percent()));
-
-        List<InGameScoreResponseDto.DrawItScoreResult> scoreResults = new ArrayList<>();
-
-        for (int i = 0; i < results.size(); i++) {
-            int score = switch (i) {
-                case 0 -> 15;
-                case 1 -> 10;
-                case 2 -> 5;
-                default -> 0;
-            };
-
-            saveScore(1L, roomId, results.get(i).getMemberId(), score);
-
-            scoreResults.add(InGameScoreResponseDto.DrawItScoreResult.builder()
-                    .memberId(results.get(i).getMemberId())
-                    .similarityPercent(results.get(i).getSimilarity_percent())
-                    .score(score)
-                    .build());
-        }
-
-        sortScore(4L, roomId);
-
-        simpMessagingTemplate.convertAndSend(
-                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
-                scoreResults
-        );
-
-        // 점수 계산 후 Redis 데이터 삭제
-        results.forEach(r -> drawItRepository.deleteById(r.getKey()));
     }
 
     @Override
@@ -468,6 +434,80 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         results.forEach(r -> faceItRepository.deleteById(r.getKey()));
     }
 
+    @Override
+    public void ColoritprocessScoring(Long roomId) {
+        List<ColorIt> results = colorItRepository.findByRoomId(roomId);
+
+        results.sort((a, b) -> a.getColor_score().compareTo(b.getColor_score()));
+
+        List<InGameScoreResponseDto.ColorItScoreResult> scoreResults = new ArrayList<>();
+
+        for (int i = 0; i < results.size(); i++) {
+            int score = switch (i) {
+                case 0 -> 15;
+                case 1 -> 10;
+                case 2 -> 5;
+                default -> 0;
+            };
+
+            saveScore(3L, roomId, results.get(i).getMemberId(), score);
+
+            scoreResults.add(InGameScoreResponseDto.ColorItScoreResult.builder()
+                    .memberId(results.get(i).getMemberId())
+                    .colorScore(results.get(i).getColor_score().toString())
+                    .score(score)
+                    .build());
+        }
+
+        sortScore(3L, roomId);
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/score",
+                scoreResults
+        );
+
+        // 점수 계산 후 Redis 데이터 삭제
+        results.forEach(r -> drawItRepository.deleteById(r.getKey()));
+    }
+
+    @Override
+    public void DrawitprocessScoring(Long roomId) {
+        List<DrawIt> results = drawItRepository.findByRoomId(roomId);
+
+        // 높은 정확도 순으로 정렬
+        results.sort((a, b) -> a.getSimilarity_percent().compareTo(b.getSimilarity_percent()));
+
+        List<InGameScoreResponseDto.DrawItScoreResult> scoreResults = new ArrayList<>();
+
+        for (int i = 0; i < results.size(); i++) {
+            int score = switch (i) {
+                case 0 -> 15;
+                case 1 -> 10;
+                case 2 -> 5;
+                default -> 0;
+            };
+
+            saveScore(4L, roomId, results.get(i).getMemberId(), score);
+
+            scoreResults.add(InGameScoreResponseDto.DrawItScoreResult.builder()
+                    .memberId(results.get(i).getMemberId())
+                    .similarityPercent(results.get(i).getSimilarity_percent())
+                    .score(score)
+                    .build());
+        }
+
+        sortScore(4L, roomId);
+
+        simpMessagingTemplate.convertAndSend(
+                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                scoreResults
+        );
+
+        // 점수 계산 후 Redis 데이터 삭제
+        results.forEach(r -> drawItRepository.deleteById(r.getKey()));
+    }
+
+    /* --- 계산 메서드 --- */
     private static double extractPercent(String topEmotions) {
         if (topEmotions == null || topEmotions.isBlank()) return 0.0;
 
@@ -483,6 +523,4 @@ public class InGameScoreServiceImpl implements InGameScoreService {
             return 0.0;
         }
     }
-
-
 }

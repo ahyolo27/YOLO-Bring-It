@@ -1,41 +1,60 @@
 package com.yolo.bringit.gameservice.service.ai;
 
+import com.yolo.bringit.gameservice.domain.file.YoloFile;
+import com.yolo.bringit.gameservice.domain.game.ColorIt;
+import com.yolo.bringit.gameservice.domain.game.GameTime;
 import com.yolo.bringit.gameservice.dto.ai.AiResponseDto;
+import com.yolo.bringit.gameservice.repository.game.ColorItRepository;
+import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.service.game.GameService;
+import com.yolo.bringit.gameservice.service.game.GameTimeService;
+import com.yolo.bringit.gameservice.service.game.InGameScoreService;
+import com.yolo.bringit.gameservice.util.S3UploaderUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import javax.imageio.ImageIO;
 
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class NonAiService {
-    public AiResponseDto.ColorScoreInfo calculateColorScore(Long roomId, Integer roundIdx, String imagePath, Long userId, int r, int g, int b) {
+
+    private final S3UploaderUtil s3UploaderUtil;
+    private final GameService gameService;
+    private final GameTimeService gameTimeService;
+    private final InGameScoreService inGameScoreService;
+    private final ColorItRepository colorItRepository;
+    private final RoomMemberRepository roomMemberRepository;
+
+    public AiResponseDto.ColorScoreInfo calculateColorScore(Long roomId, Integer roundIdx, MultipartFile image, Long userId, int r, int g, int b) {
         try {
-            // RGB 유효성 검사
-            if (r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255) {
-                throw new IllegalArgumentException("RGB 값은 0~255 사이여야 합니다.");
-            }
-
-            // 파일 경로에서 이미지 로드
-            File imageFile = new File(imagePath);
-            if (!imageFile.exists() || !imageFile.isFile()) {
-                throw new IllegalArgumentException("이미지 파일이 존재하지 않거나 유효하지 않습니다: " + imagePath);
-            }
-            BufferedImage image = ImageIO.read(imageFile);
-
-            if (image == null || image.getWidth() == 0 || image.getHeight() == 0) {
-                throw new IllegalArgumentException("유효하지 않은 이미지입니다.");
-            }
+            // 게임 시간 검증
+            GameTime gameTime = gameTimeService.get(roomId, roundIdx);
+//            if (gameTime == null) {
+//                return builder.error("FAIL: GameTime이 존재하지 않습니다.").build();
+//            }
+            Long now = System.currentTimeMillis();
+//            if (now < gameTime.getStartAt() || now > gameTime.getEndAt()) {
+//                return builder.error("FAIL: 제한시간 외 제출입니다.").build();
+//            }
 
             // 이미지 평균 RGB 계산
-            int width = image.getWidth();
-            int height = image.getHeight();
+            BufferedImage bufferedImage = ImageIO.read((File) image);
+
+            int width = bufferedImage.getWidth();
+            int height = bufferedImage.getHeight();
             double totalRed = 0, totalGreen = 0, totalBlue = 0;
             int pixelCount = width * height;
 
             for (int x = 0; x < width; x++) {
                 for (int y = 0; y < height; y++) {
-                    int rgb = image.getRGB(x, y);
+                    int rgb = bufferedImage.getRGB(x, y);
                     totalRed += (rgb >> 16) & 0xFF;
                     totalGreen += (rgb >> 8) & 0xFF;
                     totalBlue += rgb & 0xFF;
@@ -51,6 +70,28 @@ public class NonAiService {
             double maxDistance = Math.sqrt(3 * 255 * 255); // 최대 거리
             double similarity = 100 * (1 - (distance / maxDistance)); // %로 변환
 
+            // S3 업로드
+            YoloFile yoloFile = s3UploaderUtil.uploadFile(image, "image");
+            log.info("S3 업로드 성공: {}", yoloFile.getPath());
+
+            // 게임 결과 저장
+            ColorIt colorResult = ColorIt.builder()
+                    .key("room:"+roomId+":member:"+userId)
+                    .roomId(roomId)
+                    .memberId(userId)
+                    .result("PASS")
+                    .color_score(Math.round(similarity * 100.0) / 100.0)
+                    .build();
+            colorItRepository.save(colorResult);
+            gameService.gameRoundPassSocket(roomId, roundIdx, 3L, userId, "PASS"); // 결과 소켓
+
+            // 스코어링
+            long totalMembers = roomMemberRepository.countByRoom_RoomUid(roomId);
+            long submittedMembers = colorItRepository.findByRoomId(roomId).size();
+            if (submittedMembers == totalMembers) {
+                inGameScoreService.ColoritprocessScoring(roomId);
+                gameService.gameEndSocket(roomId, roundIdx, 3L);
+            }
 
             return AiResponseDto.ColorScoreInfo.builder()
                     .userId(userId)
@@ -59,6 +100,7 @@ public class NonAiService {
                     .error(null)
                     .build();
         } catch (IOException | IllegalArgumentException e) {
+            gameService.gameRoundPassSocket(roomId, roundIdx, 3L, userId, "FAIL"); // 결과 소켓
             return AiResponseDto.ColorScoreInfo.builder()
                     .userId(userId)
                     .result("FAIL")
