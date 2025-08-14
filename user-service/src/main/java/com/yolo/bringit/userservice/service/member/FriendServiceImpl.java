@@ -48,7 +48,7 @@ public class FriendServiceImpl implements FriendService {
                 .message(sender.getNickname() + "님이 친구 요청을 보냈습니다.")
                 .build();
 
-        simpMessagingTemplate.convertAndSend("/topic/friends/" + sender.getMemberUid(), notification);
+        simpMessagingTemplate.convertAndSend("/topic/friends/" + receiverId, notification);
 
         return FriendResponseDto.FriendInfo.from(savedFriend, sender.getMemberUid());
     }
@@ -68,6 +68,14 @@ public class FriendServiceImpl implements FriendService {
         if (Boolean.TRUE.equals(friend.getIsAccepted())) {
             throw new IllegalStateException("이미 수락된 요청입니다.");
         }
+
+        StompDto.FriendNotificationDto notification = StompDto.FriendNotificationDto.builder()
+                .senderId(receiver.getMemberUid())
+                .senderNickname(receiver.getNickname())
+                .message(receiver.getNickname() + "님이 친구 요청을 수락했습니다.")
+                .build();
+
+        simpMessagingTemplate.convertAndSend("/topic/friends/" + senderId, notification);
 
         friend.setIsAccepted(true);
         return FriendResponseDto.FriendInfo.from(friend, receiver.getMemberUid());
