@@ -9,12 +9,15 @@ import com.yolo.bringit.userservice.dto.achievement.AchievementResponseDto;
 import com.yolo.bringit.userservice.dto.stomp.StompDto;
 import com.yolo.bringit.userservice.repository.achievement.AchievementMemberRepository;
 import com.yolo.bringit.userservice.repository.achievement.AchievementRepository;
+import com.yolo.bringit.userservice.repository.item.ItemRepository;
 import com.yolo.bringit.userservice.repository.member.ItemMemberRepository;
 import com.yolo.bringit.userservice.service.day.DayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -25,6 +28,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AchievementServiceImpl implements AchievementService {
     private final AchievementRepository achievementRepository;
+    private final AchievementTxService achievementTxService;
     private final AchievementMemberRepository achievementMemberRepository;
     private final ItemMemberRepository itemMemberRepository;
     private final SimpMessagingTemplate simpMessagingTemplate;
@@ -62,33 +66,13 @@ public class AchievementServiceImpl implements AchievementService {
                 .build();
     }
 
-
-    @Override
-    public boolean acquireAchievements(Member member, Long achievementId) {
-        //이미 취득한 업적인지 확인
-        boolean alreadyExists = achievementMemberRepository
-                .existsByMember_MemberUidAndAchievement_AchievementUid(member.getMemberUid(), achievementId);
-        if (alreadyExists) return false;
-
-        Achievement achievement = achievementRepository.findById(achievementId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 업적입니다."));
-
-        AchievementMember achievementMember = AchievementMember.builder()
-                .achievement(achievement)
-                .member(member)
-                .build();
-
-        achievementMemberRepository.save(achievementMember);
-        return true;
-    }
-
     @Override
     public void notifyAchievement(Member member, Long achievementId) {
         Achievement achievement = achievementRepository.findById(achievementId)
                 .orElseThrow(() -> new IllegalArgumentException("업적이 존재하지 않습니다."));
 
         simpMessagingTemplate.convertAndSend(
-                "/topic/achievement/" + achievementId + "/get",
+                "/topic/achievement/" + member.getMemberUid(),
                 StompDto.AchievementNotificationDto.builder()
                         .memberId(member.getMemberUid())
                         .achievementId(achievementId)
@@ -111,7 +95,7 @@ public class AchievementServiceImpl implements AchievementService {
         }
 
         if (isAchieved) {
-            if (acquireAchievements(member, achievementId))
+            if (achievementTxService.acquireAchievements(member, achievementId))
                 notifyAchievement(member, achievementId);
         }
     }
@@ -135,7 +119,7 @@ public class AchievementServiceImpl implements AchievementService {
                     achievementId = 11L;
                     break;
             }
-            if (acquireAchievements(member, achievementId))
+            if (achievementTxService.acquireAchievements(member, achievementId))
                 notifyAchievement(member, achievementId);
         }
     }
@@ -152,7 +136,7 @@ public class AchievementServiceImpl implements AchievementService {
         }
 
         if (achievementId != null) {
-            if (acquireAchievements(member, achievementId))
+            if (achievementTxService.acquireAchievements(member, achievementId))
                 notifyAchievement(member, achievementId);
         }
     }
@@ -171,7 +155,7 @@ public class AchievementServiceImpl implements AchievementService {
         }
 
         if (achievementId != null) {
-            if (acquireAchievements(member, achievementId))
+            if (achievementTxService.acquireAchievements(member, achievementId))
                 notifyAchievement(member, achievementId);
         }
     }

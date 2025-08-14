@@ -6,7 +6,6 @@ import com.yolo.bringit.userservice.dto.achievement.AchievementResponseDto;
 
 public interface AchievementService {
     AchievementResponseDto.AchievementList getAchievements(Member member);
-    boolean acquireAchievements(Member member, Long achievementId);
 
     void notifyAchievement(Member member, Long achievementId);
     void checkGoldUsageAchievements(Member member);

@@ -25,10 +25,9 @@ public class GameServiceImpl implements GameService {
     @Qualifier("gameTaskScheduler")
     private final TaskScheduler taskScheduler; // 주입
 
-
-    public void gameStartSocket(Long roomId, Integer roundIdx, Long gameCode) {
+    public void gameStartSocket(Long roomId, Integer roundIdx, Long gameCode, Map<String, String> keywords) {
         long now = System.currentTimeMillis();
-        int introMs = 3_000;
+        int introMs = 5_000;
         long startAt = now + introMs;
         int durationMs;
 
@@ -49,6 +48,7 @@ public class GameServiceImpl implements GameService {
                 .serverNow(now) // 클라이언트 offset 보정용
                 .startAt(startAt)
                 .durationMs(durationMs)
+                .keywords(keywords)
                 .build();
 
         long endAt = startAt + durationMs;
@@ -73,6 +73,19 @@ public class GameServiceImpl implements GameService {
                 .serverNow(System.currentTimeMillis())
                 .endAt(o == null ? null : Long.parseLong(o.toString()))
                 .leaderboard(inGameScoreService.sortScore(gameCode, roomId))
+                .build();
+
+        simpMessagingTemplate.convertAndSend("/topic/room/" + roomId, notification);
+    }
+
+    @Override
+    public void gameRoundPassSocket(Long roomId, Integer roundIdx, Long gameCode, Long memberId, String result) {
+        StompDto.GameRoundResultNotificationDto notification = StompDto.GameRoundResultNotificationDto.builder()
+                .type("ROUND_RESULT")
+                .roomId(roomId)
+                .roundIdx(roundIdx)
+                .memberId(memberId)
+                .result(result)
                 .build();
 
         simpMessagingTemplate.convertAndSend("/topic/room/" + roomId, notification);
