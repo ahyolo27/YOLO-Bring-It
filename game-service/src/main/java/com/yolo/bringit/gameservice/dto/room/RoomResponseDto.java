@@ -14,4 +14,15 @@ public class RoomResponseDto {
         private Integer roundNum;
         private String roomType;
     }
+
+    @Getter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class RoomInfoWithoutManager {
+        private Long roomUid;
+        private Boolean isJoinable;
+        private Integer roundNum;
+        private String roomType;
+    }
 }

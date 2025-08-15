@@ -7,6 +7,7 @@ import com.yolo.bringit.gameservice.dto.client.ClientResponseDto;
 import com.yolo.bringit.gameservice.dto.room.RoomRequestDto;
 import com.yolo.bringit.gameservice.dto.room.RoomResponseDto;
 import com.yolo.bringit.gameservice.repository.room.RoomMemberRepository;
+import com.yolo.bringit.gameservice.repository.room.RoomRepository;
 import com.yolo.bringit.gameservice.service.game.InGameRoundService;
 import com.yolo.bringit.gameservice.service.room.RoomService;
 import com.yolo.bringit.gameservice.util.ResponseHandler;
@@ -19,10 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 @RestController
@@ -36,6 +34,7 @@ public class RoomController {
     private final UserServiceClient userServiceClient;
     private final CircuitBreakerFactory circuitBreakerFactory;
     private final RoomMemberRepository roomMemberRepository;
+    private final RoomRepository roomRepository;
 
     @Operation(summary = "게임방을 생성/매칭 합니다", description = "게임방을 생성합니다.")
     @PostMapping
@@ -107,11 +106,13 @@ public class RoomController {
     @PatchMapping("/{room-id}/status/starting")
     public ResponseEntity<?> closeRoom(@PathVariable("room-id") Long roomId, @RequestHeader("X-MEMBER-UID") Long userId) {
         try {
-            roomService.closeRoom(roomId, userId);
+            boolean closefirst = roomService.closeRoom(roomId, userId);
             log.info("방 [{}] 닫기 성공", roomId);
 
-            inGameRoundService.createGameRounds(roomId);
-            log.info("방 [{}] 게임 리스트 생성 성공", roomId);
+            if (closefirst) {
+                inGameRoundService.createGameRounds(roomId);
+                log.info("방 [{}] 게임 리스트 생성 성공", roomId);
+            }
 
             return responseHandler.success("게임 시작에 성공하였습니다.");
         } catch (Exception e) {
@@ -158,5 +159,30 @@ public class RoomController {
 
         return ResponseEntity.ok(RoomRequestDto.RoomRosterDto.builder().roomId(roomId).members(roster).build());
     }
+
+    @Operation(summary = "방 정보 조회", description = "roomUid를 기반으로 방 정보를 조회합니다.")
+    @GetMapping("/{roomUid}")
+    public ResponseEntity<?> getRoomInfo(@PathVariable Long roomUid) {
+        try {
+            Optional<Room> roomOpt = roomRepository.findByRoomUid(roomUid);
+            if (roomOpt.isEmpty()) {
+                return responseHandler.fail("존재하지 않는 방입니다.", HttpStatus.NOT_FOUND);
+            }
+
+            Room room = roomOpt.get();
+            RoomResponseDto.RoomInfoWithoutManager dto = RoomResponseDto.RoomInfoWithoutManager.builder()
+                    .roomUid(room.getRoomUid())
+                    .roomType(room.getRoomType())
+                    .roundNum(room.getRoundNum())
+                    .isJoinable(room.getIsJoinable())
+                    .build();
+
+            return responseHandler.success(dto);
+        } catch (Exception e) {
+            log.error("방 정보 조회 실패", e);
+            return responseHandler.fail("방 정보 조회 중 서버 오류가 발생했습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
 
 }

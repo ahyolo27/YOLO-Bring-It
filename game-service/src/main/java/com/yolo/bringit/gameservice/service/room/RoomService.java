@@ -8,7 +8,7 @@ public interface RoomService {
     Room createCustom(RoomRequestDto.CreateRoom createRoom, Long userId);
     void inviteParticipant(Long roomId, Long senderId, Long receiverId);
     void acceptParticipantRequest(Long roomId, Long senderId, Long receiverId);
-    void closeRoom(Long roomId, Long userId);
+    boolean closeRoom(Long roomId, Long userId);
     void leaveRoom(Long roomId, Long userId);
     boolean toggleReadyRoom(Long roomId, Long userId);
 }

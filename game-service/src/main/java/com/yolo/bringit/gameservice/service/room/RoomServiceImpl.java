@@ -189,7 +189,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void closeRoom(Long roomId, Long userId) {
+    public boolean closeRoom(Long roomId, Long userId) {
         Room room = roomRepository.findByRoomUid(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 방을 찾을 수 없습니다."));
 
@@ -206,10 +206,11 @@ public class RoomServiceImpl implements RoomService {
         }
 
         if (!room.getIsJoinable()) {
-            throw new IllegalArgumentException("이미 게임이 시작된 방입니다.");
+            return false;
         }
 
         room.setJoinable(false);
+        return true;
     }
 
     @Override
