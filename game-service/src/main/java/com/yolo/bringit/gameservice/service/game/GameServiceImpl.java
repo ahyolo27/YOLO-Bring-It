@@ -68,6 +68,7 @@ public class GameServiceImpl implements GameService {
 
         StompDto.GameEndNotificationDto notification = StompDto.GameEndNotificationDto.builder()
                 .type("ROUND_ENDED")
+                .gameCode(gameCode)
                 .roomId(roomId)
                 .roundIdx(roundIdx)
                 .serverNow(System.currentTimeMillis())

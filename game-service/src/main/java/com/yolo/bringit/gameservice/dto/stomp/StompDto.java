@@ -48,6 +48,7 @@ public class StompDto {
         private String type;
         private Long roomId;
         private Integer roundIdx;
+        private Long gameCode;
 
         private Long serverNow;
         private Long endAt;
