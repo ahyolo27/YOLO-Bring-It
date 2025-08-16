@@ -1,10 +1,13 @@
 package com.yolo.bringit.userservice.service.member;
 
+import com.yolo.bringit.userservice.domain.item.Item;
+import com.yolo.bringit.userservice.domain.member.ItemMember;
 import com.yolo.bringit.userservice.domain.member.Member;
 import com.yolo.bringit.userservice.dto.member.MemberRequestDto;
 import com.yolo.bringit.userservice.dto.member.MemberResponseDto;
 import com.yolo.bringit.userservice.dto.token.TokenResponseDto;
 import com.yolo.bringit.userservice.enums.Authority;
+import com.yolo.bringit.userservice.repository.item.ItemRepository;
 import com.yolo.bringit.userservice.repository.member.ItemMemberRepository;
 import com.yolo.bringit.userservice.repository.member.MemberRepository;
 import com.yolo.bringit.userservice.repository.token.VerificationTokenRepository;
@@ -42,6 +45,7 @@ public class MemberServiceImpl implements MemberService {
     private final DayService dayService;
     private final AchievementService achievementService;
     private final ItemMemberRepository itemMemberRepository;
+    private final ItemRepository itemRepository;
 
     @Transactional
     @Override
@@ -74,6 +78,17 @@ public class MemberServiceImpl implements MemberService {
                 .roles(Collections.singletonList(Authority.ROLE_USER.name()))
                 .build();
         memberRepository.save(newMember);
+
+        // 기본 아이템(돌멩이) 지급
+        Item item = itemRepository.findById(35L)
+                .orElseThrow(() -> new IllegalArgumentException("기본 아이템을 찾을 수 없습니다."));
+
+        ItemMember itemMember = ItemMember.builder()
+                .member(newMember)
+                .item(item)
+                .isEquipped(true)
+                .build();
+        itemMemberRepository.save(itemMember);
     }
 
     @Override
