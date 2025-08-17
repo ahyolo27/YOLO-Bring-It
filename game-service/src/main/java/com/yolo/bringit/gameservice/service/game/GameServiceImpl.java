@@ -33,7 +33,7 @@ public class GameServiceImpl implements GameService {
 
         switch (gameCode.intValue()) {
             case 1 -> durationMs = 20_000;   // bring it: 20초
-            case 2 -> durationMs = 5_000;  // face it: 5초
+            case 2 -> durationMs = 10_000;  // face it: 10초
             case 3 -> durationMs = 20_000;   // color killer: 20초
             case 4 -> durationMs = 20_000; // draw it: 20초
             default -> durationMs = 0;
@@ -183,23 +183,23 @@ public class GameServiceImpl implements GameService {
 
     private static final List<Map<String, String>> BringItItems = List.of(
             Map.of("en", "umbrella", "ko", "우산"),
-            Map.of("en", "backpack", "ko", "가방"),
-            Map.of("en", "bottle", "ko", "병"),
+//            Map.of("en", "backpack", "ko", "가방"),
+//            Map.of("en", "bottle", "ko", "병"),
             Map.of("en", "cup", "ko", "컵"),
             Map.of("en", "fork", "ko", "포크"),
             Map.of("en", "spoon", "ko", "숟가락"),
-            Map.of("en", "bowl", "ko", "사발"),
-            Map.of("en", "chair", "ko", "의자"),
-            Map.of("en", "potted plant", "ko", "화분"),
+//            Map.of("en", "bowl", "ko", "사발"),
+//            Map.of("en", "chair", "ko", "의자"),
+//            Map.of("en", "potted plant", "ko", "화분"),
             Map.of("en", "mouse", "ko", "마우스"),
             Map.of("en", "remote", "ko", "리모컨"),
             Map.of("en", "keyboard", "ko", "키보드"),
             Map.of("en", "cell phone", "ko", "핸드폰"),
             Map.of("en", "book", "ko", "책"),
-            Map.of("en", "clock", "ko", "시계"),
-            Map.of("en", "vase", "ko", "꽃병"),
-            Map.of("en", "scissors", "ko", "가위"),
-            Map.of("en", "teddy bear", "ko", "곰인형"),
+//            Map.of("en", "clock", "ko", "시계"),
+//            Map.of("en", "vase", "ko", "꽃병"),
+//            Map.of("en", "scissors", "ko", "가위"),
+//            Map.of("en", "teddy bear", "ko", "곰인형"),
             Map.of("en", "hair drier", "ko", "헤어드라이어"),
             Map.of("en", "toothbrush", "ko", "칫솔")
     );
