@@ -470,7 +470,7 @@ public class InGameScoreServiceImpl implements InGameScoreService {
         );
 
         // 점수 계산 후 Redis 데이터 삭제
-        results.forEach(r -> drawItRepository.deleteById(r.getKey()));
+        results.forEach(r -> colorItRepository.deleteById(r.getKey()));
     }
 
     @Override
