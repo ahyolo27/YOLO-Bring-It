@@ -253,7 +253,8 @@ public class InGameScoreServiceImpl implements InGameScoreService {
                 .rank(s.getRank())
                 .build()).collect(Collectors.toList());
 
-        deleteRoomScores(roomId);
+        // room scores를 지우지 않도록 수정
+        // deleteRoomScores(roomId);
         return result;
     }
 
