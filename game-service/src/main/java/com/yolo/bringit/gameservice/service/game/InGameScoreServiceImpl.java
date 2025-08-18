@@ -272,12 +272,55 @@ public class InGameScoreServiceImpl implements InGameScoreService {
 
     private List<InGameScore> getAllScoresByRoomId(Long roomId) {
         List<InGameScore> result = new ArrayList<>();
-        Iterable<InGameScore> all = ingameScoreRepository.findAll();
+        Iterable<InGameScore> all;
+
+        try {
+            all = ingameScoreRepository.findAll();
+        } catch (Exception e) {
+            log.error("InGameScore 전체 조회 실패: roomId={}", roomId, e);
+            return result;
+        }
 
         for (InGameScore score : all) {
-            if (score.getKey().startsWith("room:" + roomId + ":")) {
-                result.add(score);
+
+            if (score == null) {
+                log.warn("null InGameScore을 발견했습니다. 무시합니다.: roomId={}", roomId);
+                continue;
             }
+
+            String key = score.getKey();
+            if (key == null) {
+                log.warn("key가 null인 InGameScore을 발견했습니다. 무시합니다.: roomId={}", roomId);
+                continue;
+            }
+            if (!key.startsWith("room:" + roomId + ":")) {
+                continue;
+            }
+
+            Map<Long, Integer> gameScores = score.getGameScores();
+            if (gameScores == null) {
+                log.warn("gameScore이 null인 경우 빈 Map으로 보정합니다. key={}", key);
+                gameScores = new HashMap<>();
+                score.changeGameScores(gameScores);
+            }
+
+            Integer total = score.getTotalScore();
+            if (total == null) {
+                int computed = gameScores.values().stream()
+                        .filter(Objects::nonNull)
+                        .mapToInt(Integer::intValue)
+                        .sum();
+                score.changeTotalScore(computed);
+                total = computed;
+
+                try {
+                    ingameScoreRepository.save(score);
+                } catch (Exception e) {
+                    log.debug("totalScore 보정값 저장 실패: key={}. total={}", key, total);
+                }
+            }
+
+            result.add(score);
         }
 
         return result;
