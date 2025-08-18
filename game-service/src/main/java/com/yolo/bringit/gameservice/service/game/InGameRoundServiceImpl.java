@@ -33,7 +33,6 @@ public class InGameRoundServiceImpl implements InGameRoundService {
 //            gamePool.add(i);
 //        }
         gamePool.add(1L);
-        gamePool.add(1L);
         gamePool.add(2L);
         gamePool.add(2L);
         gamePool.add(3L);

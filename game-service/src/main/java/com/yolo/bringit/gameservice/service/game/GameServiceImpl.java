@@ -191,7 +191,7 @@ public class GameServiceImpl implements GameService {
 //            Map.of("en", "bowl", "ko", "사발"),
 //            Map.of("en", "chair", "ko", "의자"),
 //            Map.of("en", "potted plant", "ko", "화분"),
-            Map.of("en", "mouse", "ko", "마우스"),
+//            Map.of("en", "mouse", "ko", "마우스"),
 //            Map.of("en", "remote", "ko", "리모컨"),
 //            Map.of("en", "keyboard", "ko", "키보드"),
             Map.of("en", "cell phone", "ko", "핸드폰")
