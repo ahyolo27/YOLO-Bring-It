@@ -361,160 +361,167 @@ public class InGameScoreServiceImpl implements InGameScoreService {
     public void BringitprocessScoring(Long roomId) {
         List<BringIt> results = bringItRepository.findByRoomId(roomId);
 
-        // 빠른 제출 순으로 정렬
-        results.sort((a, b) -> a.getTimestamp().compareTo(b.getTimestamp()));
+        if(!results.isEmpty()) {
+            // 빠른 제출 순으로 정렬
+            results.sort((a, b) -> a.getTimestamp().compareTo(b.getTimestamp()));
 
-        List<InGameScoreResponseDto.BringItScoreResult> scoreResults = new ArrayList<>();
+            List<InGameScoreResponseDto.BringItScoreResult> scoreResults = new ArrayList<>();
 
-        for (int i = 0; i < results.size(); i++) {
-            int score = switch (i) {
-                case 0 -> 15;
-                case 1 -> 10;
-                case 2 -> 5;
-                default -> 0;
-            };
+            for (int i = 0; i < results.size(); i++) {
+                int score = switch (i) {
+                    case 0 -> 15;
+                    case 1 -> 10;
+                    case 2 -> 5;
+                    default -> 0;
+                };
 
-            saveScore(1L, roomId, results.get(i).getMemberId(), score);
+                saveScore(1L, roomId, results.get(i).getMemberId(), score);
 
-            scoreResults.add(InGameScoreResponseDto.BringItScoreResult.builder()
-                    .memberId(results.get(i).getMemberId())
-                    .score(score)
-                    .filePath(results.get(i).getFilePath())
-                    .build());
+                scoreResults.add(InGameScoreResponseDto.BringItScoreResult.builder()
+                        .memberId(results.get(i).getMemberId())
+                        .score(score)
+                        .filePath(results.get(i).getFilePath())
+                        .build());
+            }
+
+            sortScore(1L, roomId);
+
+            simpMessagingTemplate.convertAndSend(
+                    "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                    scoreResults
+            );
+
+            // 점수 계산 후 Redis 데이터 삭제
+            results.forEach(r -> bringItRepository.deleteById(r.getKey()));
         }
-
-        sortScore(1L, roomId);
-
-        simpMessagingTemplate.convertAndSend(
-                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
-                scoreResults
-        );
-
-        // 점수 계산 후 Redis 데이터 삭제
-        results.forEach(r -> bringItRepository.deleteById(r.getKey()));
     }
 
     @Override
     public void FaceitprocessScoring(Long roomId) {
         List<FaceIt> results = faceItRepository.findByRoomId(roomId);
 
-        // 높은 정확도 순으로 정렬
-        results.sort(
-                Comparator
-                        .comparingDouble((FaceIt r) -> extractPercent(r.getTopEmotions()))
-                        .reversed()
-                        .thenComparing(FaceIt::getTimestamp) // timestamp가 있다면
-        );
+        if(!results.isEmpty()) {
+            // 높은 정확도 순으로 정렬
+            results.sort(
+                    Comparator
+                            .comparingDouble((FaceIt r) -> extractPercent(r.getTopEmotions()))
+                            .reversed()
+                            .thenComparing(FaceIt::getTimestamp) // timestamp가 있다면
+            );
 
-        List<InGameScoreResponseDto.FaceItScoreResult> scoreResults = new ArrayList<>();
+            List<InGameScoreResponseDto.FaceItScoreResult> scoreResults = new ArrayList<>();
 
-        for (int i = 0; i < results.size(); i++) {
-            int score = switch (i) {
-                case 0 -> 15;
-                case 1 -> 10;
-                case 2 -> 5;
-                default -> 0;
-            };
+            for (int i = 0; i < results.size(); i++) {
+                int score = switch (i) {
+                    case 0 -> 15;
+                    case 1 -> 10;
+                    case 2 -> 5;
+                    default -> 0;
+                };
 
-            saveScore(2L, roomId, results.get(i).getMemberId(), score);
+                saveScore(2L, roomId, results.get(i).getMemberId(), score);
 
-            scoreResults.add(InGameScoreResponseDto.FaceItScoreResult.builder()
-                    .memberId(results.get(i).getMemberId())
-                    .topEmotions(results.get(i).getTopEmotions())
-                    .score(score)
-                    .filePath(results.get(i).getFilePath())
-                    .build());
+                scoreResults.add(InGameScoreResponseDto.FaceItScoreResult.builder()
+                        .memberId(results.get(i).getMemberId())
+                        .topEmotions(results.get(i).getTopEmotions())
+                        .score(score)
+                        .filePath(results.get(i).getFilePath())
+                        .build());
+            }
+
+            sortScore(2L, roomId);
+
+            simpMessagingTemplate.convertAndSend(
+                    "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                    scoreResults
+            );
+
+            // 점수 계산 후 Redis 데이터 삭제
+            results.forEach(r -> faceItRepository.deleteById(r.getKey()));
         }
-
-        sortScore(2L, roomId);
-
-        simpMessagingTemplate.convertAndSend(
-                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
-                scoreResults
-        );
-
-        // 점수 계산 후 Redis 데이터 삭제
-        results.forEach(r -> faceItRepository.deleteById(r.getKey()));
     }
 
     @Override
     public void ColoritprocessScoring(Long roomId) {
         List<ColorIt> results = colorItRepository.findByRoomId(roomId);
 
-        results.sort((a, b) -> b.getColor_score().compareTo(a.getColor_score()));
+        if(!results.isEmpty()) {
+            results.sort((a, b) -> b.getColor_score().compareTo(a.getColor_score()));
 
-        List<InGameScoreResponseDto.ColorItScoreResult> scoreResults = new ArrayList<>();
+            List<InGameScoreResponseDto.ColorItScoreResult> scoreResults = new ArrayList<>();
 
-        for (int i = 0; i < results.size(); i++) {
-            int score = switch (i) {
-                case 0 -> 15;
-                case 1 -> 10;
-                case 2 -> 5;
-                default -> 0;
-            };
+            for (int i = 0; i < results.size(); i++) {
+                int score = switch (i) {
+                    case 0 -> 15;
+                    case 1 -> 10;
+                    case 2 -> 5;
+                    default -> 0;
+                };
 
-            saveScore(3L, roomId, results.get(i).getMemberId(), score);
+                saveScore(3L, roomId, results.get(i).getMemberId(), score);
 
-            scoreResults.add(InGameScoreResponseDto.ColorItScoreResult.builder()
-                    .memberId(results.get(i).getMemberId())
-                    .colorScore(results.get(i).getColor_score().toString())
-                    .score(score)
-                    .filePath(results.get(i).getFilePath())
-                    .build());
+                scoreResults.add(InGameScoreResponseDto.ColorItScoreResult.builder()
+                        .memberId(results.get(i).getMemberId())
+                        .colorScore(results.get(i).getColor_score().toString())
+                        .score(score)
+                        .filePath(results.get(i).getFilePath())
+                        .build());
+            }
+
+            sortScore(3L, roomId);
+
+            simpMessagingTemplate.convertAndSend(
+                    "/topic/room/" + roomId + "/score",
+                    scoreResults
+            );
+
+            // 점수 계산 후 Redis 데이터 삭제
+            results.forEach(r -> colorItRepository.deleteById(r.getKey()));
         }
-
-        sortScore(3L, roomId);
-
-        simpMessagingTemplate.convertAndSend(
-                "/topic/room/" + roomId + "/score",
-                scoreResults
-        );
-
-        // 점수 계산 후 Redis 데이터 삭제
-        results.forEach(r -> colorItRepository.deleteById(r.getKey()));
     }
 
     @Override
     public void DrawitprocessScoring(Long roomId) {
         List<DrawIt> results = drawItRepository.findByRoomId(roomId);
+        if(!results.isEmpty()) {
+            // 높은 정확도 순으로 정렬
+            results.sort(
+                    Comparator
+                            .comparingDouble((DrawIt d) -> extractPercent(d.getSimilarity_percent()))
+                            .reversed()
+                            .thenComparing(DrawIt::getTimestamp) // timestamp가 있다면
+            );
 
-        // 높은 정확도 순으로 정렬
-        results.sort(
-                Comparator
-                        .comparingDouble((DrawIt d) -> extractPercent(d.getSimilarity_percent()))
-                        .reversed()
-                        .thenComparing(DrawIt::getTimestamp) // timestamp가 있다면
-        );
+            List<InGameScoreResponseDto.DrawItScoreResult> scoreResults = new ArrayList<>();
 
-        List<InGameScoreResponseDto.DrawItScoreResult> scoreResults = new ArrayList<>();
+            for (int i = 0; i < results.size(); i++) {
+                int score = switch (i) {
+                    case 0 -> 15;
+                    case 1 -> 10;
+                    case 2 -> 5;
+                    default -> 0;
+                };
 
-        for (int i = 0; i < results.size(); i++) {
-            int score = switch (i) {
-                case 0 -> 15;
-                case 1 -> 10;
-                case 2 -> 5;
-                default -> 0;
-            };
+                saveScore(4L, roomId, results.get(i).getMemberId(), score);
 
-            saveScore(4L, roomId, results.get(i).getMemberId(), score);
+                scoreResults.add(InGameScoreResponseDto.DrawItScoreResult.builder()
+                        .memberId(results.get(i).getMemberId())
+                        .similarityPercent(results.get(i).getSimilarity_percent())
+                        .score(score)
+                        .filePath(results.get(i).getFilePath())
+                        .build());
+            }
 
-            scoreResults.add(InGameScoreResponseDto.DrawItScoreResult.builder()
-                    .memberId(results.get(i).getMemberId())
-                    .similarityPercent(results.get(i).getSimilarity_percent())
-                    .score(score)
-                    .filePath(results.get(i).getFilePath())
-                    .build());
+            sortScore(4L, roomId);
+
+            simpMessagingTemplate.convertAndSend(
+                    "/topic/room/" + roomId + "/score",  // 구독 경로 예시
+                    scoreResults
+            );
+
+            // 점수 계산 후 Redis 데이터 삭제
+            results.forEach(r -> drawItRepository.deleteById(r.getKey()));
         }
-
-        sortScore(4L, roomId);
-
-        simpMessagingTemplate.convertAndSend(
-                "/topic/room/" + roomId + "/score",  // 구독 경로 예시
-                scoreResults
-        );
-
-        // 점수 계산 후 Redis 데이터 삭제
-        results.forEach(r -> drawItRepository.deleteById(r.getKey()));
     }
 
     /* --- 계산 메서드 --- */
